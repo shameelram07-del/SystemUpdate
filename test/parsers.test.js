@@ -1,0 +1,97 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { parseFeed, parseStatuspage, parseGcp, parseCisaKev, parseHn, tagItem, cleanText } from '../src/parsers.js';
+import { buildSnapshot } from '../src/aggregator.js';
+
+const fx = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
+const json = (name) => JSON.parse(fx(name));
+const NOW = Date.parse('2026-12-17T12:00:00Z');
+
+test('parses RSS 2.0 with CDATA and HTML entities', () => {
+  const items = parseFeed(fx('rss.xml'), { name: 'Sec' });
+  assert.equal(items.length, 2);
+  assert.equal(items[0].title, 'Ransomware gang leaks data stolen from hospital network');
+  assert.equal(items[0].link, 'https://example.com/ransomware-hospital');
+  assert.equal(items[0].published, '2026-12-17T10:00:00.000Z');
+  assert.match(items[0].summary, /zero-day in a VPN appliance & leaked 2 TB\.$/);
+  assert.ok(!items[0].summary.includes('<'));
+});
+
+test('parses Atom and picks the alternate link', () => {
+  const [entry] = parseFeed(fx('atom.xml'), { name: 'Tech' });
+  assert.equal(entry.link, 'https://example.org/ai-launch');
+  assert.equal(entry.summary, "It's now available for download.");
+});
+
+test('rejects non-feed XML', () => {
+  assert.throws(() => parseFeed('<html><body>nope</body></html>', { name: 'x' }), /Not an RSS or Atom feed/);
+});
+
+test('parses Statuspage summary into status and incidents', () => {
+  const { status, items } = parseStatuspage(json('statuspage.json'), { name: 'GitHub', url: 'https://www.githubstatus.com' });
+  assert.equal(status.indicator, 'major');
+  assert.deepEqual(status.degraded, [{ name: 'Actions', status: 'major_outage' }]);
+  assert.equal(items[0].title, 'Disruption with GitHub Actions');
+  assert.equal(items[0].severity, 'major');
+  assert.equal(items[0].link, 'https://stspg.io/abc');
+});
+
+test('Google Cloud: keeps open incidents, drops old resolved ones', () => {
+  const { status, items } = parseGcp(json('gcp.json'), { name: 'Google Cloud' }, NOW);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].title, 'Cloud Run: Elevated error rates in Cloud Run');
+  assert.equal(items[0].link, 'https://status.cloud.google.com/incidents/g1');
+  assert.equal(status.indicator, 'major');
+});
+
+test('CISA KEV: newest first, respects limit, flags ransomware use', () => {
+  const items = parseCisaKev(json('kev.json'), { name: 'KEV', limit: 1 });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].id, 'CVE-2026-12345');
+  assert.match(items[0].summary, /ransomware/);
+  assert.ok(items[0].tags.includes('actively-exploited'));
+});
+
+test('Hacker News: falls back to the discussion link for text posts', () => {
+  const items = parseHn(json('hn.json'), { name: 'HN' });
+  assert.equal(items[1].link, 'https://news.ycombinator.com/item?id=2');
+  assert.equal(items[0].summary, '321 points · 88 comments');
+});
+
+test('tags items by keyword', () => {
+  const t = tagItem({ title: 'Ransomware attack exploits zero-day', summary: 'CVE-2026-1 patched' }).tags;
+  for (const tag of ['ransomware', 'zero-day', 'vulnerability']) assert.ok(t.includes(tag), tag);
+  assert.ok(!tagItem({ title: 'Paint drying', summary: '' }).tags.length);
+});
+
+test('cleanText truncates on a word boundary', () => {
+  const out = cleanText('word '.repeat(100), 40);
+  assert.ok(out.length <= 40);
+  assert.ok(out.endsWith('word…'));
+});
+
+test('buildSnapshot combines sources, dedupes, filters by age and reports failures', async () => {
+  const sources = {
+    hacked: [{ name: 'Sec', type: 'rss' }, { name: 'Sec mirror', type: 'rss' }, { name: 'KEV', type: 'cisa-kev' }],
+    down: [{ name: 'GitHub', type: 'statuspage', url: 'https://www.githubstatus.com' }, { name: 'Broken', type: 'statuspage', url: 'https://x' }],
+    new: [{ name: 'HN', type: 'hn' }],
+  };
+  const fetcher = async (s) => {
+    if (s.name === 'Broken') throw new Error('HTTP 503');
+    if (s.type === 'rss') return { items: parseFeed(fx('rss.xml'), s) };
+    if (s.type === 'cisa-kev') return { items: parseCisaKev(json('kev.json'), s) };
+    if (s.type === 'statuspage') return parseStatuspage(json('statuspage.json'), s);
+    return { items: parseHn(json('hn.json'), s) };
+  };
+  const snap = await buildSnapshot(sources, { fetcher, now: NOW });
+
+  // Two RSS copies dedupe to 2 items (utm query stripped), plus 1 recent KEV; the 2020 KEV entry is too old.
+  assert.equal(snap.streams.hacked.length, 3);
+  assert.ok(snap.streams.hacked.every((i) => i.category === 'hacked'));
+  assert.equal(snap.streams.down.length, 1);
+  assert.equal(snap.streams.new.length, 2);
+  assert.equal(snap.services[0].name, 'GitHub'); // major outranks unknown
+  assert.equal(snap.services[1].indicator, 'unknown');
+  assert.deepEqual(snap.health.filter((h) => !h.ok).map((h) => h.error), ['HTTP 503']);
+});

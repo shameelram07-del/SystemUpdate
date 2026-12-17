@@ -1,0 +1,16 @@
+{
+  "name": "systemupdate",
+  "version": "0.1.0",
+  "description": "One dashboard for what's been hacked, what's down and what's new in tech.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "snapshot": "node src/cli.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "fast-xml-parser": "^4.5.0"
+  }
+}

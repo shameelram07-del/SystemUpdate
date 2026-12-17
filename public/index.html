@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SystemUpdate</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>SystemUpdate</h1>
+      <p id="updated" class="muted">Loading…</p>
+    </div>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Filter, e.g. Fortinet, CVE, AWS" aria-label="Filter items">
+      <label class="toggle"><input id="watchOnly" type="checkbox"> Watchlist only</label>
+      <button id="refresh" type="button">Refresh</button>
+    </div>
+  </header>
+
+  <section class="watch">
+    <label for="watchlist">Your watchlist <span class="muted">(vendors and products you run; matches are highlighted)</span></label>
+    <input id="watchlist" type="text" placeholder="Microsoft, Fortinet, Cisco, VMware, Citrix, Okta, AWS">
+  </section>
+
+  <section aria-labelledby="status-h">
+    <h2 id="status-h" class="section-h">Service status</h2>
+    <div id="services" class="services"></div>
+  </section>
+
+  <main class="streams">
+    <section class="stream" data-stream="hacked">
+      <h2><span class="dot hacked"></span>Hacked <span class="count" id="count-hacked"></span></h2>
+      <p class="muted sub">Breaches, ransomware and actively exploited vulnerabilities</p>
+      <ol class="items" id="list-hacked"></ol>
+    </section>
+    <section class="stream" data-stream="down">
+      <h2><span class="dot down"></span>Down <span class="count" id="count-down"></span></h2>
+      <p class="muted sub">Incidents from provider status pages</p>
+      <ol class="items" id="list-down"></ol>
+    </section>
+    <section class="stream" data-stream="new">
+      <h2><span class="dot new"></span>New <span class="count" id="count-new"></span></h2>
+      <p class="muted sub">Launches, releases and what people are talking about</p>
+      <ol class="items" id="list-new"></ol>
+    </section>
+  </main>
+
+  <footer>
+    <details>
+      <summary id="health-summary">Sources</summary>
+      <ul id="health" class="health"></ul>
+    </details>
+  </footer>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

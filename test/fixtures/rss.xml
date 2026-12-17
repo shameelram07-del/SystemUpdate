@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<channel><title>Security News</title>
+<item>
+  <title><![CDATA[Ransomware gang leaks data stolen from hospital network]]></title>
+  <link>https://example.com/ransomware-hospital</link>
+  <guid isPermaLink="false">ex-1</guid>
+  <pubDate>Thu, 17 Dec 2026 10:00:00 +0000</pubDate>
+  <description><![CDATA[<p>The attackers exploited a <b>zero-day</b> in a VPN appliance &amp; leaked 2&#8239;TB.</p>]]></description>
+</item>
+<item>
+  <title>Fortinet patches FortiOS flaw exploited in the wild</title>
+  <link>https://example.com/fortinet?utm_source=rss</link>
+  <pubDate>Thu, 17 Dec 2026 09:00:00 +0000</pubDate>
+  <description>CVE-2026-12345 lets attackers run code remotely.</description>
+</item>
+</channel></rss>

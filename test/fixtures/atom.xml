@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Tech</title>
+  <entry>
+    <title type="html">Company launches new open-weights AI model</title>
+    <link rel="alternate" type="text/html" href="https://example.org/ai-launch"/>
+    <link rel="replies" href="https://example.org/ai-launch#comments"/>
+    <id>tag:example.org,2026:1</id>
+    <updated>2026-12-17T10:00:00Z</updated>
+    <summary type="html">&lt;p&gt;It's now available for download.&lt;/p&gt;</summary>
+  </entry>
+</feed>

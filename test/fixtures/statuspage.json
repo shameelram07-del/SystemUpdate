@@ -1,0 +1,16 @@
+{
+  "page": { "name": "GitHub", "url": "https://www.githubstatus.com" },
+  "status": { "indicator": "major", "description": "Partial System Outage" },
+  "components": [
+    { "name": "Git Operations", "status": "operational", "group": false },
+    { "name": "Actions", "status": "major_outage", "group": false },
+    { "name": "Group", "status": "degraded_performance", "group": true }
+  ],
+  "incidents": [
+    {
+      "id": "inc1", "name": "Disruption with GitHub Actions", "status": "investigating", "impact": "major",
+      "shortlink": "https://stspg.io/abc", "created_at": "2026-12-17T10:00:00Z", "updated_at": "2026-12-17T10:00:00Z",
+      "incident_updates": [ { "body": "We are investigating reports of degraded performance for Actions." } ]
+    }
+  ]
+}

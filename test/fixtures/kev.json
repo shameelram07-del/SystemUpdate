@@ -1,0 +1,4 @@
+{ "vulnerabilities": [
+  { "cveID": "CVE-2020-0001", "vendorProject": "Old", "product": "Thing", "vulnerabilityName": "Old bug", "dateAdded": "2020-01-01", "shortDescription": "Old.", "knownRansomwareCampaignUse": "Unknown" },
+  { "cveID": "CVE-2026-12345", "vendorProject": "Fortinet", "product": "FortiOS", "vulnerabilityName": "Heap Overflow", "dateAdded": "2026-12-17", "dueDate": "2027-01-07", "shortDescription": "Allows remote code execution.", "knownRansomwareCampaignUse": "Known" }
+] }

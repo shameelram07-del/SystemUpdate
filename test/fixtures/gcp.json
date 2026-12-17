@@ -1,0 +1,4 @@
+[
+  { "id": "g1", "begin": "2026-12-17T10:00:00Z", "modified": "2026-12-17T10:00:00Z", "external_desc": "Elevated error rates in Cloud Run", "severity": "high", "uri": "incidents/g1", "service_name": "Cloud Run", "most_recent_update": { "text": "Mitigation in progress." } },
+  { "id": "g0", "begin": "2020-01-01T00:00:00Z", "end": "2020-01-02T00:00:00Z", "external_desc": "Old incident", "severity": "low", "uri": "incidents/g0", "service_name": "BigQuery" }
+]
