@@ -198,6 +198,18 @@ document.querySelectorAll('.stream').forEach((panel) => {
   });
   panel.addEventListener('pointerleave', () => panel.style.setProperty('--my', '-200px'));
 });
+// Colour themes
+const THEME_KEY = 'systemupdate.theme';
+const THEME_COLOURS = { forest: '#10261b', navy: '#f4efe6' };
+function applyTheme(theme) {
+  if (!THEME_COLOURS[theme]) theme = 'forest';
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name=theme-color]').content = THEME_COLOURS[theme];
+  document.querySelectorAll('[data-theme-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themePick === theme)));
+  localStorage.setItem(THEME_KEY, theme);
+}
+applyTheme(localStorage.getItem(THEME_KEY));
+document.querySelectorAll('[data-theme-pick]').forEach((b) => b.addEventListener('click', () => applyTheme(b.dataset.themePick)));
 $('search').addEventListener('input', render);
 $('watchOnly').addEventListener('change', render);
 $('refresh').addEventListener('click', () => load(true));

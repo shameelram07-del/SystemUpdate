@@ -31,6 +31,8 @@ npm run snapshot
 
 ## What you see
 
+Two colour themes are built in: **Forest** (dark forest green, sand and electric purple; the default) and **Navy & cream** (light cream, navy and coral). Switch with the two round buttons next to **Refresh**; your browser remembers the choice.
+
 The bottom bar switches between three tabs: **Hacked**, **Down** and **New**. Each tab shows a count; the badge turns red when a tab has watchlist matches or, on **Down**, when a provider has a problem.
 
 - **Service status** (top of the **Down** tab): one light per provider (GitHub, Cloudflare, Google Cloud and others). A plain grey light means operational. Amber, orange and red mean a problem. A dashed grey outline means the status page couldn't be reached.
