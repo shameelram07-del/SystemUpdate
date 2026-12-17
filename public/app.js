@@ -92,9 +92,12 @@ function renderServices(services) {
   $('services').innerHTML = services
     .map((s) => {
       const detail = s.degraded?.length ? `: ${s.degraded.map((d) => d.name).join(', ')}` : '';
-      return `<a class="svc" data-ind="${esc(s.indicator)}" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.description + detail)}">
-        <span class="light"></span><strong>${esc(s.name)}</strong>${s.indicator === 'none' ? '' : `<small>${esc(s.description)}</small>`}
-      </a>`;
+      const reports = s.reports
+        ? `<a class="svc-reports" href="${esc(s.reports)}" target="_blank" rel="noopener" title="User reports for ${esc(s.name)} on Downdetector" aria-label="${esc(s.name)} user reports on Downdetector"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M1 12h3l2-7 3 9 2-5h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`
+        : '';
+      return `<span class="svc" data-ind="${esc(s.indicator)}">
+        <a class="svc-main" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.description + detail)}"><span class="light"></span><strong>${esc(s.name)}</strong>${s.indicator === 'none' ? '' : `<small>${esc(s.description)}</small>`}</a>${reports}
+      </span>`;
     })
     .join('');
 }

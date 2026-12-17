@@ -111,6 +111,8 @@ Edit `config/sources.json`. Each source has a `name`, a `type` and a `url`:
 
 An `rss` source can point at an ordinary web page instead of the feed itself: if the page advertises a feed with a `<link rel="alternate">` tag, SystemUpdate finds and reads it. Add `"tags": ["nz"]` (or any other tag) to a source to tag every item from it.
 
+On a status source (`statuspage`, `gcp`, `m365`), add `"downdetector": "<page name>"` to put a user-reports link next to its status light. The page name is the last part of its address on Downdetector NZ: `github` for `https://downdetector.co.nz/status/github/`. Downdetector has no free API, so SystemUpdate only links to it and never reads it.
+
 Put a source under `hacked` (Threats), `down` (Outages) or `new` (Latest) to choose which tab it appears in. Restart the app after editing.
 
 ## Settings

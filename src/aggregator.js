@@ -8,6 +8,7 @@ const DAY = 24 * 3600 * 1000;
 const MAX_AGE = { hacked: 14 * DAY, down: 3 * DAY, new: 3 * DAY };
 const MAX_ITEMS = 200;
 // Headline phrases that mean a service is down. Deliberately avoids bare "down" ("shuts down", "crackdown").
+const DOWNDETECTOR = 'https://downdetector.co.nz';
 const OUTAGE_NEWS = /\b(outages?|(is|are|goes|went|was|were) down|down for (some|many|thousands|millions|users|customers)|disruptions?|not working|unavailable|service (issues|problems))\b/i;
 
 export async function loadSources(path = new URL('../config/sources.json', import.meta.url)) {
@@ -120,6 +121,8 @@ export async function buildSnapshot(sources, { fetcher = fetchSource, now = Date
   );
 
   const results = await Promise.allSettled(jobs.map((j) => fetcher(j.source)));
+  // User reports for a provider, from Downdetector NZ (set "downdetector" to its page name in sources.json).
+  const withReports = (status, source) => (source.downdetector ? { ...status, reports: `${DOWNDETECTOR}/status/${source.downdetector}/` } : status);
 
   const streams = { hacked: [], down: [], new: [] };
   const services = [];
@@ -132,13 +135,13 @@ export async function buildSnapshot(sources, { fetcher = fetchSource, now = Date
       const extra = source.tags ?? [];
       streams[category]?.push(...(r.value.items ?? []).map((it) => (extra.length ? { ...it, tags: [...new Set([...(it.tags ?? []), ...extra])] } : it)));
       // An optional source that isn't set up (e.g. Microsoft 365 without credentials) shows no status light.
-      if (r.value.status && !r.value.skipped) services.push(r.value.status);
+      if (r.value.status && !r.value.skipped) services.push(withReports(r.value.status, source));
       health.push({ name: source.name, category, ok: true, count: r.value.items?.length ?? 0, ...(r.value.skipped ? { skipped: true } : {}), ...(source.type === 'm365' ? { private: true } : {}) });
     } else {
       const msg = r.reason?.name === 'TimeoutError' ? 'Timed out' : r.reason?.message ?? String(r.reason);
       health.push({ name: source.name, category, ok: false, error: msg, ...(source.type === 'm365' ? { private: true } : {}) });
       if (['statuspage', 'gcp', 'm365'].includes(source.type)) {
-        services.push({ name: source.name, url: source.url, indicator: 'unknown', description: `Couldn't check: ${msg}`, degraded: [], ...(source.type === 'm365' ? { private: true } : {}) });
+        services.push(withReports({ name: source.name, url: source.url, indicator: 'unknown', description: `Couldn't check: ${msg}`, degraded: [], ...(source.type === 'm365' ? { private: true } : {}) }, source));
       }
     }
   });

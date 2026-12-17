@@ -259,3 +259,15 @@ test('an optional source that is not set up shows no status light', async () => 
   assert.equal(snap.services.length, 0);
   assert.deepEqual(snap.health, [{ name: 'Microsoft 365', category: 'down', ok: true, count: 0, skipped: true, private: true }]);
 });
+
+test('status lights link to Downdetector user reports when a page name is set', async () => {
+  const { buildSnapshot } = await import('../src/aggregator.js');
+  const sources = { hacked: [], new: [], down: [
+    { name: 'GitHub', type: 'statuspage', url: 'https://www.githubstatus.com', downdetector: 'github' },
+    { name: 'npm', type: 'statuspage', url: 'https://status.npmjs.org' },
+  ] };
+  const fetcher = async (s) => { if (s.name === 'npm') throw new Error('HTTP 403'); return { items: [], status: { name: s.name, url: s.url, indicator: 'none', description: 'ok', degraded: [] } }; };
+  const snap = await buildSnapshot(sources, { fetcher, now: new Date('2026-12-17T00:00:00Z') });
+  assert.equal(snap.services.find((s) => s.name === 'GitHub').reports, 'https://downdetector.co.nz/status/github/');
+  assert.equal(snap.services.find((s) => s.name === 'npm').reports, undefined);
+});
