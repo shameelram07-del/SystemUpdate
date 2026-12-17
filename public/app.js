@@ -100,6 +100,7 @@ function renderServices(services) {
 
 function renderItem(it, watched) {
   const tags = (it.tags ?? [])
+    .filter((t) => t !== 'in-the-news') // already shown by the group heading
     .map((t) => `<button type="button" class="tag${HOT_TAGS.has(t) ? ' hot' : ''}" data-tag="${esc(t)}">${t === 'nz' ? 'NZ' : esc(t)}</button>`)
     .join('');
   const sev = it.severity ? `<span class="sev ${esc(it.severity)}">${esc(it.severity)}</span>` : '';
@@ -141,8 +142,11 @@ function render() {
       badge.className = `badge${watchedHits ? ' alert' : ''}`;
       badge.title = watchedHits ? `${watchedHits} match your watchlist` : '';
     }
+    const html = (list) => list.map((it) => renderItem(it, terms.length && matches(it, terms))).join('');
+    const news = key === 'down' ? items.filter((it) => it.fromNews) : [];
+    const own = key === 'down' ? items.filter((it) => !it.fromNews) : items;
     $(`list-${key}`).innerHTML = items.length
-      ? items.map((it) => renderItem(it, terms.length && matches(it, terms))).join('')
+      ? html(own) + (news.length ? `<li class="group-h">Reported in the news</li>${html(news)}` : '')
       : `<li class="empty">${key === 'down' && !q && !watchOnly && !nzOnly ? 'No open incidents on monitored status pages.' : 'Nothing matches.'}</li>`;
   }
 

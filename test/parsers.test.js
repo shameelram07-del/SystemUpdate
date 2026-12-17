@@ -236,3 +236,26 @@ test('dedupe ignores tracking queries but keeps #fragments apart', async () => {
   const snap = await buildSnapshot(sources, { fetcher, now: NOW });
   assert.deepEqual(snap.streams.down.map((i) => i.link).sort(), ['https://a/x?utm_source=rss', 'https://admin/#/alerts/EX1', 'https://admin/#/alerts/TM2']);
 });
+
+test('outage stories from news feeds also appear on the Outages tab', async () => {
+  const mk = (title, n) => ({ id: String(n), title, link: `https://news/${n}`, source: 'BleepingComputer', published: '2026-12-17T11:00:00Z' });
+  const sources = { hacked: [{ name: 'BC', type: 'x' }], down: [], new: [{ name: 'Verge', type: 'y' }] };
+  const fetcher = async (s) => ({
+    items: s.name === 'BC'
+      ? [mk('Microsoft 365 outage blocks access to Outlook and Teams', 1), mk('FBI shuts down botnet in crackdown', 2)]
+      : [mk('Microsoft 365 outage blocks access to Outlook and Teams', 1), mk('Slack is down for thousands of users', 3), mk('New phone launched', 4)],
+  });
+  const snap = await buildSnapshot(sources, { fetcher, now: NOW });
+  const titles = snap.streams.down.map((i) => i.title).sort();
+  assert.deepEqual(titles, ['Microsoft 365 outage blocks access to Outlook and Teams', 'Slack is down for thousands of users']);
+  assert.ok(snap.streams.down.every((i) => i.fromNews && i.tags.includes('in-the-news') && i.category === 'down'));
+  assert.equal(snap.streams.hacked.length, 2, 'original stories stay where they were');
+});
+
+test('an optional source that is not set up shows no status light', async () => {
+  const sources = { hacked: [], down: [{ name: 'Microsoft 365', type: 'm365' }], new: [] };
+  const { fetchM365 } = await import('../src/aggregator.js');
+  const snap = await buildSnapshot(sources, { fetcher: (s) => fetchM365(s, { env: {} }), now: NOW });
+  assert.equal(snap.services.length, 0);
+  assert.deepEqual(snap.health, [{ name: 'Microsoft 365', category: 'down', ok: true, count: 0, skipped: true, private: true }]);
+});

@@ -7,6 +7,8 @@ const DAY = 24 * 3600 * 1000;
 // How far back each stream looks. Status feeds go stale fast; news lasts longer.
 const MAX_AGE = { hacked: 14 * DAY, down: 3 * DAY, new: 3 * DAY };
 const MAX_ITEMS = 200;
+// Headline phrases that mean a service is down. Deliberately avoids bare "down" ("shuts down", "crackdown").
+const OUTAGE_NEWS = /\b(outages?|(is|are|goes|went|was|were) down|down for (some|many|thousands|millions|users|customers)|disruptions?|not working|unavailable|service (issues|problems))\b/i;
 
 export async function loadSources(path = new URL('../config/sources.json', import.meta.url)) {
   return JSON.parse(await readFile(path, 'utf8'));
@@ -129,7 +131,8 @@ export async function buildSnapshot(sources, { fetcher = fetchSource, now = Date
       // Tags set on the source in sources.json (e.g. "nz") are added to every item from it.
       const extra = source.tags ?? [];
       streams[category]?.push(...(r.value.items ?? []).map((it) => (extra.length ? { ...it, tags: [...new Set([...(it.tags ?? []), ...extra])] } : it)));
-      if (r.value.status) services.push(r.value.status);
+      // An optional source that isn't set up (e.g. Microsoft 365 without credentials) shows no status light.
+      if (r.value.status && !r.value.skipped) services.push(r.value.status);
       health.push({ name: source.name, category, ok: true, count: r.value.items?.length ?? 0, ...(r.value.skipped ? { skipped: true } : {}), ...(source.type === 'm365' ? { private: true } : {}) });
     } else {
       const msg = r.reason?.name === 'TimeoutError' ? 'Timed out' : r.reason?.message ?? String(r.reason);
@@ -139,6 +142,15 @@ export async function buildSnapshot(sources, { fetcher = fetchSource, now = Date
       }
     }
   });
+
+  // Outage reports from the news feeds also appear on the Outages tab ("Reported in the news").
+  // This is how big outages without a public status feed (e.g. Microsoft 365) show up.
+  const seenNews = new Set();
+  for (const it of [...streams.hacked, ...streams.new]) {
+    if (!OUTAGE_NEWS.test(it.title) || seenNews.has(it.link)) continue;
+    seenNews.add(it.link);
+    streams.down.push({ ...it, id: `news-${it.id}`, fromNews: true, tags: [...new Set([...(it.tags ?? []), 'in-the-news'])] });
+  }
 
   const rank = { critical: 0, major: 1, minor: 2, maintenance: 3, unknown: 4, none: 5 };
   services.sort((a, b) => (rank[a.indicator] ?? 4) - (rank[b.indicator] ?? 4) || a.name.localeCompare(b.name));

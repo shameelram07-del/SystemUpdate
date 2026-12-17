@@ -29,9 +29,11 @@ npm run snapshot
 - To change the time zone, edit `BRIEFING_TZ` and the two `cron` lines in the workflow.
 - GitHub pauses scheduled workflows in a repository with no commits for 60 days. If the briefings stop, re-enable the workflow from the **Actions** tab.
 
-## Microsoft 365 service health
+## Microsoft 365 service health (optional, off by default)
 
-SystemUpdate can show your organisation's Microsoft 365 service health (the same information as **Service health** in the Microsoft 365 admin centre) as a status light on the **Outages** tab, with open incidents and advisories listed below it. It reads the Microsoft Graph service health API, which needs an app registration that a Microsoft 365 administrator approves. Until it's set up, the light reads "Not set up".
+You don't need this to hear about big Microsoft 365 outages: they appear under **Reported in the news** on the **Outages** tab. This optional extra shows your own organisation's view instead.
+
+SystemUpdate can show your organisation's Microsoft 365 service health (the same information as **Service health** in the Microsoft 365 admin centre) as a status light on the **Outages** tab, with open incidents and advisories listed below it. It reads the Microsoft Graph service health API, which needs an app registration that a Microsoft 365 administrator approves. Until it's set up, no Microsoft 365 light is shown and the **Sources** list says "not set up".
 
 This is your organisation's own data, so it appears only on your dashboard and in the Teams card. It is never put in the public GitHub issue.
 
@@ -76,7 +78,7 @@ Three tabs: **Threats**, **Outages** and **Latest**. On a phone they sit in a ba
 
 - **Service status** (top of the **Outages** tab): one light per provider (GitHub, Cloudflare, Google Cloud and others). A plain grey light means operational. Amber, orange and red mean a problem. A dashed grey outline means the status page couldn't be reached.
 - **Threats:** breaches, ransomware and newly exploited CVEs from BleepingComputer, The Hacker News, Krebs on Security, SecurityWeek and the CISA KEV catalogue (last 14 days).
-- **Outages:** open incidents from provider status pages (last 3 days).
+- **Outages:** open incidents from provider status pages, then **Reported in the news**: outage stories from the news feeds (for example a Microsoft 365, Slack or AWS outage that BleepingComputer or The Verge reports). That's how outages at services without a public status feed, such as Microsoft 365, show up (last 3 days).
 - **Latest:** the Hacker News front page, Ars Technica, The Verge and TechCrunch (last 3 days).
 - **Watchlist:** type the vendors and products you run (for example `Fortinet, Citrix, Okta`). Matching items are highlighted, and "Watchlist only" hides everything else. Your browser saves the list.
 - **New Zealand:** NCSC NZ alerts and SecurityBrief NZ feed into Threats; RNZ Technology and IT Brief NZ feed into Latest. Their items carry an `NZ` tag, and the **NZ only** switch shows just those.

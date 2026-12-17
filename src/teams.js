@@ -108,6 +108,12 @@ export function toAdaptiveCard(snap, { title, link, dashboardUrl, watchlist = []
     body.push(...itemBlocks(m365.slice(0, PER_SECTION), now));
   }
 
+  const inNews = snap.streams.down.filter((it) => it.fromNews);
+  if (inNews.length) {
+    body.push({ type: 'TextBlock', text: `Reported in the news (${inNews.length})`, weight: 'Bolder', spacing: 'Medium', wrap: true });
+    body.push(...itemBlocks(inNews.slice(0, PER_SECTION), now));
+  }
+
   if (nz.length) {
     body.push(heading(`New Zealand (${nz.length})`));
     body.push(...itemBlocks(nz.slice(0, PER_SECTION), now));
