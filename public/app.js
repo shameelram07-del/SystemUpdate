@@ -40,7 +40,7 @@ function countTo(el, value) {
 }
 
 function renderHero() {
-  const problems = snapshot.services.filter((s) => !['none', 'unknown'].includes(s.indicator)).length;
+  const problems = snapshot.services.filter((s) => !['none', 'unknown', 'link'].includes(s.indicator)).length;
   const exploited = snapshot.streams.hacked.filter((i) => i.tags?.includes('actively-exploited')).length;
   const fresh = snapshot.streams.new.length;
   const h = new Date().getHours();
@@ -105,7 +105,7 @@ function renderServices(services) {
 function renderItem(it, watched) {
   const tags = (it.tags ?? [])
     .filter((t) => t !== 'in-the-news') // already shown by the group heading
-    .map((t) => `<button type="button" class="tag${HOT_TAGS.has(t) ? ' hot' : ''}" data-tag="${esc(t)}">${t === 'nz' ? 'NZ' : esc(t)}</button>`)
+    .map((t) => `<button type="button" class="tag${HOT_TAGS.has(t) ? ' hot' : ''}" data-tag="${esc(t)}">${t === 'nz' ? 'NZ' : t === 'microsoft' ? 'Microsoft' : esc(t)}</button>`)
     .join('');
   const sev = it.severity ? `<span class="sev ${esc(it.severity)}">${esc(it.severity)}</span>` : '';
   const state = it.state ? `<span>${esc(it.state)}</span>` : '';
@@ -124,6 +124,7 @@ function render() {
   const terms = watchTerms();
   const watchOnly = $('watchOnly').checked;
   const nzOnly = $('nzOnly').checked;
+  const msOnly = $('msOnly').checked;
 
   renderHero();
   renderServices(snapshot.services);
@@ -133,11 +134,12 @@ function render() {
     if (q) items = items.filter((it) => matches(it, [q]));
     if (watchOnly) items = terms.length ? items.filter((it) => matches(it, terms)) : [];
     if (nzOnly) items = items.filter((it) => it.tags?.includes('nz'));
+    if (msOnly) items = items.filter((it) => it.tags?.includes('microsoft'));
     $(`count-${key}`).textContent = items.length;
     const watchedHits = terms.length ? items.filter((it) => matches(it, terms)).length : 0;
     const badge = $(`badge-${key}`);
     if (key === 'down') {
-      const problems = snapshot.services.filter((s) => !['none', 'unknown'].includes(s.indicator)).length;
+      const problems = snapshot.services.filter((s) => !['none', 'unknown', 'link'].includes(s.indicator)).length;
       badge.textContent = problems || '';
       badge.className = `badge${problems ? ' alert' : ''}`;
       badge.title = problems ? `${problems} provider(s) with problems` : '';
@@ -151,7 +153,7 @@ function render() {
     const own = key === 'down' ? items.filter((it) => !it.fromNews) : items;
     $(`list-${key}`).innerHTML = items.length
       ? html(own) + (news.length ? `<li class="group-h">Reported in the news</li>${html(news)}` : '')
-      : `<li class="empty">${key === 'down' && !q && !watchOnly && !nzOnly ? 'No open incidents on monitored status pages.' : 'Nothing matches.'}</li>`;
+      : `<li class="empty">${key === 'down' && !q && !watchOnly && !nzOnly && !msOnly ? 'No open incidents on monitored status pages.' : 'Nothing matches.'}</li>`;
   }
 
   const bad = snapshot.health.filter((h) => !h.ok);
@@ -227,6 +229,7 @@ document.querySelectorAll('[data-theme-pick]').forEach((b) => b.addEventListener
 $('search').addEventListener('input', render);
 $('watchOnly').addEventListener('change', render);
 $('nzOnly').addEventListener('change', render);
+$('msOnly').addEventListener('change', render);
 $('refresh').addEventListener('click', () => load(true));
 document.addEventListener('click', (e) => {
   const tag = e.target.closest('.tag');

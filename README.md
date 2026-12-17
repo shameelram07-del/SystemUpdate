@@ -46,7 +46,9 @@ To build the same site on your own computer: `npm run build:static`, then serve 
 
 You don't need this to hear about big Microsoft 365 outages: they appear under **Reported in the news** on the **Outages** tab. This optional extra shows your own organisation's view instead.
 
-SystemUpdate can show your organisation's Microsoft 365 service health (the same information as **Service health** in the Microsoft 365 admin centre) as a status light on the **Outages** tab, with open incidents and advisories listed below it. It reads the Microsoft Graph service health API, which needs an app registration that a Microsoft 365 administrator approves. Until it's set up, no Microsoft 365 light is shown and the **Sources** list says "not set up".
+SystemUpdate can show your organisation's Microsoft 365 service health (the same information as **Service health** in the Microsoft 365 admin centre) as a status light on the **Outages** tab, with open incidents and advisories listed below it. It reads the Microsoft Graph service health API, which needs an app registration that a Microsoft 365 administrator approves. Until it's set up, the Microsoft 365 light links to Microsoft's public status page (status.cloud.microsoft) and the **Sources** list says "not set up".
+
+Microsoft news needs no setup. SystemUpdate reads Microsoft's security update feed (Threats), the Microsoft 365 Roadmap and Office 365 for IT Pros (Latest), and tags any story about Microsoft products `microsoft`. Outlook and Microsoft Teams have lights that link to the public status page and their Downdetector reports.
 
 This is your organisation's own data, so it appears only on your dashboard and in the Teams card. It is never put in the public GitHub issue.
 
@@ -108,8 +110,9 @@ Edit `config/sources.json`. Each source has a `name`, a `type` and a `url`:
 | `gcp` | Google Cloud's `incidents.json` |
 | `cisa-kev` | The CISA Known Exploited Vulnerabilities JSON |
 | `hn` | The Hacker News Algolia API |
+| `link` | Nothing: a status light that only links to `url` (and Downdetector) |
 
-An `rss` source can point at an ordinary web page instead of the feed itself: if the page advertises a feed with a `<link rel="alternate">` tag, SystemUpdate finds and reads it. Add `"tags": ["nz"]` (or any other tag) to a source to tag every item from it.
+An `rss` source can point at an ordinary web page instead of the feed itself: if the page advertises a feed with a `<link rel="alternate">` tag, SystemUpdate finds and reads it. Add `"tags": ["nz"]` (or any other tag) to a source to tag every item from it, and `"limit": 15` to keep only its newest 15 items.
 
 On a status source (`statuspage`, `gcp`, `m365`), add `"downdetector": "<page name>"` to put a user-reports link next to its status light. The page name is the last part of its address on Downdetector NZ: `github` for `https://downdetector.co.nz/status/github/`. Downdetector has no free API, so SystemUpdate only links to it and never reads it.
 

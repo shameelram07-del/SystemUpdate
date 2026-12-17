@@ -57,7 +57,7 @@ function stat(value, label, alert) {
  * @param options   { title, link (full briefing URL), dashboardUrl, watchlist: string[], now }
  */
 export function toAdaptiveCard(snap, { title, link, dashboardUrl, watchlist = [], now = Date.now() } = {}) {
-  const problems = snap.services.filter((s) => !['none', 'unknown'].includes(s.indicator));
+  const problems = snap.services.filter((s) => !['none', 'unknown', 'link'].includes(s.indicator));
   const exploited = snap.streams.hacked.filter((i) => i.tags?.includes('actively-exploited')).length;
   const all = [...snap.streams.hacked, ...snap.streams.down, ...snap.streams.new];
   const watched = watchlist.length ? all.filter((it) => matchesWatch(it, watchlist)) : [];

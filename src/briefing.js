@@ -22,7 +22,7 @@ export function publicOnly(snap) {
 
 function split(snap) {
   return {
-    problems: snap.services.filter((s) => !['none', 'unknown'].includes(s.indicator)),
+    problems: snap.services.filter((s) => !['none', 'unknown', 'link'].includes(s.indicator)),
     unchecked: snap.services.filter((s) => s.indicator === 'unknown'),
     failed: snap.health.filter((h) => !h.ok),
   };

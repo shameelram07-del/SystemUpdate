@@ -6,10 +6,13 @@
     {"name": "SecurityWeek", "type": "rss", "url": "https://www.securityweek.com/feed/"},
     {"name": "NCSC NZ", "type": "rss", "url": "https://www.ncsc.govt.nz/alerts/", "tags": ["nz"]},
     {"name": "SecurityBrief NZ", "type": "rss", "url": "https://securitybrief.co.nz/feed", "tags": ["nz"]},
+    {"name": "Microsoft security updates", "type": "rss", "url": "https://api.msrc.microsoft.com/update-guide/rss", "tags": ["microsoft"], "limit": 30},
     {"name": "CISA Known Exploited Vulns", "type": "cisa-kev", "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", "limit": 25}
   ],
   "down": [
     {"name": "Microsoft 365", "type": "m365", "downdetector": "microsoft-365"},
+    {"name": "Outlook", "type": "link", "url": "https://status.cloud.microsoft", "downdetector": "outlook"},
+    {"name": "Microsoft Teams", "type": "link", "url": "https://status.cloud.microsoft", "downdetector": "teams"},
     {"name": "GitHub", "type": "statuspage", "url": "https://www.githubstatus.com", "downdetector": "github"},
     {"name": "Cloudflare", "type": "statuspage", "url": "https://www.cloudflarestatus.com", "downdetector": "cloudflare"},
     {"name": "Atlassian", "type": "statuspage", "url": "https://status.atlassian.com", "downdetector": "jira"},
@@ -28,6 +31,8 @@
     {"name": "Ars Technica", "type": "rss", "url": "https://feeds.arstechnica.com/arstechnica/index"},
     {"name": "The Verge", "type": "rss", "url": "https://www.theverge.com/rss/index.xml"},
     {"name": "TechCrunch", "type": "rss", "url": "https://techcrunch.com/feed/"},
+    {"name": "Microsoft 365 Roadmap", "type": "rss", "url": "https://www.microsoft.com/en-us/microsoft-365/RoadmapFeatureRSS/", "tags": ["microsoft"], "limit": 15},
+    {"name": "Office 365 for IT Pros", "type": "rss", "url": "https://office365itpros.com/feed/", "tags": ["microsoft"]},
     {"name": "RNZ Technology", "type": "rss", "url": "https://www.rnz.co.nz/news/technology", "tags": ["nz"]},
     {"name": "IT Brief NZ", "type": "rss", "url": "https://itbrief.co.nz/feed", "tags": ["nz"]}
   ]

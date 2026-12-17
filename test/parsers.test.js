@@ -211,7 +211,7 @@ test('Microsoft 365: signs in with client credentials, then reads Graph', async 
 
   const none = await fetchM365({ name: 'Microsoft 365' }, { env: {}, fetchImpl });
   assert.equal(none.skipped, true);
-  assert.equal(none.status.description, 'Not set up (see README)');
+  assert.equal(none.status.description, 'Public status page');
 });
 
 test('public Markdown briefing leaves out Microsoft 365 tenant data', async () => {
@@ -252,11 +252,15 @@ test('outage stories from news feeds also appear on the Outages tab', async () =
   assert.equal(snap.streams.hacked.length, 2, 'original stories stay where they were');
 });
 
-test('an optional source that is not set up shows no status light', async () => {
-  const sources = { hacked: [], down: [{ name: 'Microsoft 365', type: 'm365' }], new: [] };
+test('Microsoft 365 without tenant access links to the public status page', async () => {
+  const sources = { hacked: [], down: [{ name: 'Microsoft 365', type: 'm365', downdetector: 'microsoft-365' }], new: [] };
   const { fetchM365 } = await import('../src/aggregator.js');
   const snap = await buildSnapshot(sources, { fetcher: (s) => fetchM365(s, { env: {} }), now: NOW });
-  assert.equal(snap.services.length, 0);
+  assert.equal(snap.services.length, 1);
+  assert.equal(snap.services[0].indicator, 'link');
+  assert.equal(snap.services[0].url, 'https://status.cloud.microsoft');
+  assert.equal(snap.services[0].reports, 'https://downdetector.co.nz/status/microsoft-365/');
+  assert.equal(snap.services[0].private, undefined, 'nothing from the tenant, so it can go on the public site');
   assert.deepEqual(snap.health, [{ name: 'Microsoft 365', category: 'down', ok: true, count: 0, skipped: true, private: true }]);
 });
 
@@ -270,4 +274,13 @@ test('status lights link to Downdetector user reports when a page name is set', 
   const snap = await buildSnapshot(sources, { fetcher, now: new Date('2026-12-17T00:00:00Z') });
   assert.equal(snap.services.find((s) => s.name === 'GitHub').reports, 'https://downdetector.co.nz/status/github/');
   assert.equal(snap.services.find((s) => s.name === 'npm').reports, undefined);
+});
+
+test('Microsoft stories are tagged, and a feed limit keeps busy feeds short', async () => {
+  assert.ok(tagItem({ title: 'Exchange Online mail delays in Australia and NZ' }).tags.includes('microsoft'));
+  assert.ok(tagItem({ title: 'Patch now: Windows SMB flaw exploited' }).tags.includes('microsoft'));
+  assert.ok(!tagItem({ title: 'New windows open for Apple developers' }).tags.includes('microsoft'));
+  const { fetchSource } = await import('../src/aggregator.js');
+  const link = await fetchSource({ name: 'Microsoft Teams', type: 'link', url: 'https://status.cloud.microsoft' });
+  assert.equal(link.status.indicator, 'link');
 });

@@ -206,6 +206,7 @@ const TAG_RULES = [
   ['outage', /\b(outage|down(time)?|disruption|degraded|unavailable)\b/i],
   ['ai', /\b(AI|LLM|GPT|Claude|Gemini|OpenAI|Anthropic|machine learning)\b/],
   ['cloud', /\b(AWS|Azure|Google Cloud|GCP|Cloudflare|Kubernetes)\b/i],
+  ['microsoft', /\b(Microsoft|Windows|Azure|Entra|Intune|Exchange Online|SharePoint|OneDrive|Outlook|M365|Office 365|Copilot|Defender for)\b/],
   ['release', /\b(launch(es|ed)?|released?|announce[sd]?|unveil(s|ed)?|now available|v\d+\.\d+)\b/i],
 ];
 

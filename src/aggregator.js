@@ -66,7 +66,8 @@ export async function fetchM365(source, { env = process.env, fetchImpl = fetch }
   if (!creds) {
     return {
       skipped: true,
-      status: { name: source.name, url: 'https://admin.microsoft.com/Adminportal/Home#/servicehealth', indicator: 'unknown', description: 'Not set up (see README)', degraded: [], private: true },
+      // Without tenant access, the light links to Microsoft's public status page (it isn't read, so it isn't private).
+      status: { name: source.name, url: 'https://status.cloud.microsoft', indicator: 'link', description: 'Public status page', degraded: [] },
       items: [],
     };
   }
@@ -81,7 +82,10 @@ export async function fetchM365(source, { env = process.env, fetchImpl = fetch }
 export async function fetchSource(source) {
   switch (source.type) {
     case 'rss':
-      return { items: parseFeed(await getFeedText(source.url), source) };
+      return { items: parseFeed(await getFeedText(source.url), source).slice(0, source.limit ?? Infinity) };
+    case 'link':
+      // A provider with no readable status feed: a light that links to its status page (and Downdetector).
+      return { items: [], status: { name: source.name, url: source.url, indicator: 'link', description: 'Public status page', degraded: [] } };
     case 'statuspage':
       return parseStatuspage(await get(new URL('/api/v2/summary.json', source.url).href, 'json'), source);
     case 'gcp':
@@ -134,9 +138,8 @@ export async function buildSnapshot(sources, { fetcher = fetchSource, now = Date
       // Tags set on the source in sources.json (e.g. "nz") are added to every item from it.
       const extra = source.tags ?? [];
       streams[category]?.push(...(r.value.items ?? []).map((it) => (extra.length ? { ...it, tags: [...new Set([...(it.tags ?? []), ...extra])] } : it)));
-      // An optional source that isn't set up (e.g. Microsoft 365 without credentials) shows no status light.
-      if (r.value.status && !r.value.skipped) services.push(withReports(r.value.status, source));
-      health.push({ name: source.name, category, ok: true, count: r.value.items?.length ?? 0, ...(r.value.skipped ? { skipped: true } : {}), ...(source.type === 'm365' ? { private: true } : {}) });
+      if (r.value.status) services.push(withReports(r.value.status, source));
+      if (source.type !== 'link') health.push({ name: source.name, category, ok: true, count: r.value.items?.length ?? 0, ...(r.value.skipped ? { skipped: true } : {}), ...(source.type === 'm365' ? { private: true } : {}) });
     } else {
       const msg = r.reason?.name === 'TimeoutError' ? 'Timed out' : r.reason?.message ?? String(r.reason);
       health.push({ name: source.name, category, ok: false, error: msg, ...(source.type === 'm365' ? { private: true } : {}) });
@@ -155,7 +158,7 @@ export async function buildSnapshot(sources, { fetcher = fetchSource, now = Date
     streams.down.push({ ...it, id: `news-${it.id}`, fromNews: true, tags: [...new Set([...(it.tags ?? []), 'in-the-news'])] });
   }
 
-  const rank = { critical: 0, major: 1, minor: 2, maintenance: 3, unknown: 4, none: 5 };
+  const rank = { critical: 0, major: 1, minor: 2, maintenance: 3, link: 4, unknown: 5, none: 6 };
   services.sort((a, b) => (rank[a.indicator] ?? 4) - (rank[b.indicator] ?? 4) || a.name.localeCompare(b.name));
 
   return {
