@@ -1,6 +1,6 @@
 // Fetches every configured source, normalises the results and keeps a cached snapshot.
 import { readFile } from 'node:fs/promises';
-import { parseFeed, parseStatuspage, parseGcp, parseCisaKev, parseHn, tagItem } from './parsers.js';
+import { parseFeed, parseStatuspage, parseGcp, parseCisaKev, parseHn, tagItem, looksLikeFeed, discoverFeed } from './parsers.js';
 
 const FETCH_TIMEOUT_MS = 15_000;
 const DAY = 24 * 3600 * 1000;
@@ -24,11 +24,20 @@ async function get(url, as) {
   return as === 'json' ? res.json() : res.text();
 }
 
+/** Fetches a feed; if the URL is a web page instead, follows the feed link the page advertises. */
+async function getFeedText(url) {
+  const body = await get(url, 'text');
+  if (looksLikeFeed(body)) return body;
+  const feedUrl = discoverFeed(body, url);
+  if (!feedUrl) throw new Error('No RSS or Atom feed found at this address');
+  return get(feedUrl, 'text');
+}
+
 /** Returns { items, status? } for one source. */
 export async function fetchSource(source) {
   switch (source.type) {
     case 'rss':
-      return { items: parseFeed(await get(source.url, 'text'), source) };
+      return { items: parseFeed(await getFeedText(source.url), source) };
     case 'statuspage':
       return parseStatuspage(await get(new URL('/api/v2/summary.json', source.url).href, 'json'), source);
     case 'gcp':
@@ -72,7 +81,9 @@ export async function buildSnapshot(sources, { fetcher = fetchSource, now = Date
   results.forEach((r, i) => {
     const { category, source } = jobs[i];
     if (r.status === 'fulfilled') {
-      streams[category]?.push(...(r.value.items ?? []));
+      // Tags set on the source in sources.json (e.g. "nz") are added to every item from it.
+      const extra = source.tags ?? [];
+      streams[category]?.push(...(r.value.items ?? []).map((it) => (extra.length ? { ...it, tags: [...new Set([...(it.tags ?? []), ...extra])] } : it)));
       if (r.value.status) services.push(r.value.status);
       health.push({ name: source.name, category, ok: true, count: r.value.items?.length ?? 0 });
     } else {

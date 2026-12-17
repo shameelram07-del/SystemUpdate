@@ -308,3 +308,4 @@ footer summary { cursor: pointer; }
 .swatch[aria-pressed=true] { outline-color: var(--text); }
 .swatch[data-theme-pick=forest] { background: linear-gradient(135deg, #10261b 0 50%, #9b4dff 50%); box-shadow: inset 0 0 0 1px rgba(241, 232, 214, 0.25); }
 .swatch[data-theme-pick=navy] { background: linear-gradient(135deg, #f4efe6 0 50%, #e8735a 50%); box-shadow: inset 0 0 0 1px rgba(20, 33, 61, 0.25); }
+.tag[data-tag=nz] { border-color: var(--accent); color: var(--accent-text); font-weight: 600; }

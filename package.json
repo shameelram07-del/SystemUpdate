@@ -7,9 +7,12 @@
   "scripts": {
     "start": "node src/server.js",
     "snapshot": "node src/cli.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "teams": "node src/notify-teams.js"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "fast-xml-parser": "^4.5.0"
   }

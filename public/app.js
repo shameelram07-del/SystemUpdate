@@ -100,7 +100,7 @@ function renderServices(services) {
 
 function renderItem(it, watched) {
   const tags = (it.tags ?? [])
-    .map((t) => `<button type="button" class="tag${HOT_TAGS.has(t) ? ' hot' : ''}" data-tag="${esc(t)}">${esc(t)}</button>`)
+    .map((t) => `<button type="button" class="tag${HOT_TAGS.has(t) ? ' hot' : ''}" data-tag="${esc(t)}">${t === 'nz' ? 'NZ' : esc(t)}</button>`)
     .join('');
   const sev = it.severity ? `<span class="sev ${esc(it.severity)}">${esc(it.severity)}</span>` : '';
   const state = it.state ? `<span>${esc(it.state)}</span>` : '';
@@ -118,6 +118,7 @@ function render() {
   const q = $('search').value.trim().toLowerCase();
   const terms = watchTerms();
   const watchOnly = $('watchOnly').checked;
+  const nzOnly = $('nzOnly').checked;
 
   renderHero();
   renderServices(snapshot.services);
@@ -126,6 +127,7 @@ function render() {
     let items = snapshot.streams[key];
     if (q) items = items.filter((it) => matches(it, [q]));
     if (watchOnly) items = terms.length ? items.filter((it) => matches(it, terms)) : [];
+    if (nzOnly) items = items.filter((it) => it.tags?.includes('nz'));
     $(`count-${key}`).textContent = items.length;
     const watchedHits = terms.length ? items.filter((it) => matches(it, terms)).length : 0;
     const badge = $(`badge-${key}`);
@@ -141,7 +143,7 @@ function render() {
     }
     $(`list-${key}`).innerHTML = items.length
       ? items.map((it) => renderItem(it, terms.length && matches(it, terms))).join('')
-      : `<li class="empty">${key === 'down' && !q && !watchOnly ? 'No open incidents on monitored status pages.' : 'Nothing matches.'}</li>`;
+      : `<li class="empty">${key === 'down' && !q && !watchOnly && !nzOnly ? 'No open incidents on monitored status pages.' : 'Nothing matches.'}</li>`;
   }
 
   const bad = snapshot.health.filter((h) => !h.ok);
@@ -212,6 +214,7 @@ applyTheme(localStorage.getItem(THEME_KEY));
 document.querySelectorAll('[data-theme-pick]').forEach((b) => b.addEventListener('click', () => applyTheme(b.dataset.themePick)));
 $('search').addEventListener('input', render);
 $('watchOnly').addEventListener('change', render);
+$('nzOnly').addEventListener('change', render);
 $('refresh').addEventListener('click', () => load(true));
 document.addEventListener('click', (e) => {
   const tag = e.target.closest('.tag');

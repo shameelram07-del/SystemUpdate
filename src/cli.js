@@ -1,5 +1,5 @@
 // Prints a briefing: `npm run snapshot` (plain text), `-- --markdown`, or `-- --json` for raw data.
-// `--issue <dir>` writes title.txt and body.md for the morning GitHub issue.
+// `--issue <dir>` writes title.txt, body.md and snapshot.json for the morning GitHub issue and Teams post.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { buildSnapshot, loadSources } from './aggregator.js';
@@ -16,6 +16,7 @@ if (issueDir) {
   await mkdir(issueDir, { recursive: true });
   await writeFile(join(issueDir, 'title.txt'), `Morning briefing ${date}: ${headline(snap)}`);
   await writeFile(join(issueDir, 'body.md'), toMarkdown(snap));
+  await writeFile(join(issueDir, 'snapshot.json'), JSON.stringify(snap));
   console.log(`Wrote briefing to ${issueDir}`);
 } else if (args.includes('--json')) console.log(JSON.stringify(snap, null, 2));
 else if (args.includes('--markdown')) console.log(toMarkdown(snap));

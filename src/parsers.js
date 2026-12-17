@@ -84,6 +84,26 @@ export function parseFeed(body, source) {
   throw new Error('Not an RSS or Atom feed');
 }
 
+/** True if the text looks like an RSS, RDF or Atom document rather than an HTML page. */
+export function looksLikeFeed(body) {
+  return /<(rss|feed|rdf:RDF)[\s>]/i.test(String(body).slice(0, 5000));
+}
+
+/**
+ * Feed autodiscovery: finds <link rel="alternate" type="application/rss+xml|atom+xml" href="…">
+ * in an HTML page and returns the absolute feed URL, or null.
+ */
+export function discoverFeed(html, baseUrl) {
+  for (const tag of String(html).match(/<link\b[^>]*>/gi) ?? []) {
+    const attr = (name) => tag.match(new RegExp(`${name}\\s*=\\s*["']([^"']+)["']`, 'i'))?.[1];
+    if (!/alternate/i.test(attr('rel') ?? '')) continue;
+    if (!/application\/(rss|atom)\+xml/i.test(attr('type') ?? '')) continue;
+    const href = attr('href');
+    if (href) return new URL(href.replace(/&amp;/g, '&'), baseUrl).href;
+  }
+  return null;
+}
+
 /**
  * Atlassian Statuspage /api/v2/summary.json.
  * Returns the service's current status plus one item per open incident.

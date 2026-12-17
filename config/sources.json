@@ -1,29 +1,33 @@
 {
   "hacked": [
-    { "name": "BleepingComputer", "type": "rss", "url": "https://www.bleepingcomputer.com/feed/" },
-    { "name": "The Hacker News", "type": "rss", "url": "https://feeds.feedburner.com/TheHackersNews" },
-    { "name": "Krebs on Security", "type": "rss", "url": "https://krebsonsecurity.com/feed/" },
-    { "name": "SecurityWeek", "type": "rss", "url": "https://www.securityweek.com/feed/" },
-    { "name": "CISA Known Exploited Vulns", "type": "cisa-kev", "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", "limit": 25 }
+    {"name": "BleepingComputer", "type": "rss", "url": "https://www.bleepingcomputer.com/feed/"},
+    {"name": "The Hacker News", "type": "rss", "url": "https://feeds.feedburner.com/TheHackersNews"},
+    {"name": "Krebs on Security", "type": "rss", "url": "https://krebsonsecurity.com/feed/"},
+    {"name": "SecurityWeek", "type": "rss", "url": "https://www.securityweek.com/feed/"},
+    {"name": "NCSC NZ", "type": "rss", "url": "https://www.ncsc.govt.nz/alerts/", "tags": ["nz"]},
+    {"name": "SecurityBrief NZ", "type": "rss", "url": "https://securitybrief.co.nz/feed", "tags": ["nz"]},
+    {"name": "CISA Known Exploited Vulns", "type": "cisa-kev", "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", "limit": 25}
   ],
   "down": [
-    { "name": "GitHub", "type": "statuspage", "url": "https://www.githubstatus.com" },
-    { "name": "Cloudflare", "type": "statuspage", "url": "https://www.cloudflarestatus.com" },
-    { "name": "Atlassian", "type": "statuspage", "url": "https://status.atlassian.com" },
-    { "name": "Discord", "type": "statuspage", "url": "https://discordstatus.com" },
-    { "name": "DigitalOcean", "type": "statuspage", "url": "https://status.digitalocean.com" },
-    { "name": "npm", "type": "statuspage", "url": "https://status.npmjs.org" },
-    { "name": "Zoom", "type": "statuspage", "url": "https://status.zoom.us" },
-    { "name": "Dropbox", "type": "statuspage", "url": "https://status.dropbox.com" },
-    { "name": "Datadog", "type": "statuspage", "url": "https://status.datadoghq.com" },
-    { "name": "Google Cloud", "type": "gcp", "url": "https://status.cloud.google.com/incidents.json" },
-    { "name": "AWS", "type": "rss", "url": "https://status.aws.amazon.com/rss/all.rss" },
-    { "name": "Azure", "type": "rss", "url": "https://azure.status.microsoft/en-us/status/feed/" }
+    {"name": "GitHub", "type": "statuspage", "url": "https://www.githubstatus.com"},
+    {"name": "Cloudflare", "type": "statuspage", "url": "https://www.cloudflarestatus.com"},
+    {"name": "Atlassian", "type": "statuspage", "url": "https://status.atlassian.com"},
+    {"name": "Discord", "type": "statuspage", "url": "https://discordstatus.com"},
+    {"name": "DigitalOcean", "type": "statuspage", "url": "https://status.digitalocean.com"},
+    {"name": "npm", "type": "statuspage", "url": "https://status.npmjs.org"},
+    {"name": "Zoom", "type": "statuspage", "url": "https://status.zoom.us"},
+    {"name": "Dropbox", "type": "statuspage", "url": "https://status.dropbox.com"},
+    {"name": "Datadog", "type": "statuspage", "url": "https://status.datadoghq.com"},
+    {"name": "Google Cloud", "type": "gcp", "url": "https://status.cloud.google.com/incidents.json"},
+    {"name": "AWS", "type": "rss", "url": "https://status.aws.amazon.com/rss/all.rss"},
+    {"name": "Azure", "type": "rss", "url": "https://azure.status.microsoft/en-us/status/feed/"}
   ],
   "new": [
-    { "name": "Hacker News", "type": "hn", "url": "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=30" },
-    { "name": "Ars Technica", "type": "rss", "url": "https://feeds.arstechnica.com/arstechnica/index" },
-    { "name": "The Verge", "type": "rss", "url": "https://www.theverge.com/rss/index.xml" },
-    { "name": "TechCrunch", "type": "rss", "url": "https://techcrunch.com/feed/" }
+    {"name": "Hacker News", "type": "hn", "url": "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=30"},
+    {"name": "Ars Technica", "type": "rss", "url": "https://feeds.arstechnica.com/arstechnica/index"},
+    {"name": "The Verge", "type": "rss", "url": "https://www.theverge.com/rss/index.xml"},
+    {"name": "TechCrunch", "type": "rss", "url": "https://techcrunch.com/feed/"},
+    {"name": "RNZ Technology", "type": "rss", "url": "https://www.rnz.co.nz/news/technology", "tags": ["nz"]},
+    {"name": "IT Brief NZ", "type": "rss", "url": "https://itbrief.co.nz/feed", "tags": ["nz"]}
   ]
 }

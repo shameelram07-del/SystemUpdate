@@ -29,6 +29,28 @@ npm run snapshot
 - To change the time zone, edit `BRIEFING_TZ` and the two `cron` lines in the workflow.
 - GitHub pauses scheduled workflows in a repository with no commits for 60 days. If the briefings stop, re-enable the workflow from the **Actions** tab.
 
+## Teams briefing
+
+The same 6am run can also post a card to a Microsoft Teams channel. The card shows the three headline numbers, your watchlist matches, what's down, New Zealand items, and the top threats and latest stories, with a button that opens the full briefing on GitHub.
+
+To set it up:
+
+1. In Teams, open the channel you want, select **⋯** (More options), then **Workflows**.
+2. Choose the template **Send webhook alerts to a channel** ("Post to a channel when a webhook request is received"). Name it, for example SystemUpdate, confirm the team and channel, and select **Add workflow**.
+3. Copy the URL it shows.
+4. On GitHub, go to **Settings**, **Secrets and variables**, **Actions**, and add a repository **secret** called `TEAMS_WEBHOOK_URL` with that URL. Treat the URL like a password: anyone who has it can post to the channel.
+5. Optional: on the **Variables** tab, add `BRIEFING_WATCHLIST` (for example `Fortinet, Citrix, Okta`) to get a "Your watchlist" section. It only goes to Teams, never into the public GitHub issue, so it doesn't reveal what you run. Add `DASHBOARD_URL` if you host the dashboard somewhere, to get an "Open dashboard" button.
+
+If the secret isn't set, the Teams step is skipped and the GitHub issue still posts. Some organisations restrict Teams Workflows; if the template isn't available, ask your Microsoft 365 administrator. The older "Incoming Webhook" connector is being retired by Microsoft, so use Workflows.
+
+To test from your own computer:
+
+```bash
+TEAMS_WEBHOOK_URL='paste-the-url' npm run teams
+```
+
+Add `-- --dry-run` to print the card instead of posting it. You can paste the `content` part into the Adaptive Cards Designer to preview it.
+
 ## What you see
 
 Two colour themes are built in: **Forest** (dark forest green, sand and electric purple; the default) and **Navy & cream** (light cream, navy and coral). Switch with the two round buttons next to **Refresh**; your browser remembers the choice.
@@ -40,6 +62,7 @@ Three tabs: **Threats**, **Outages** and **Latest**. On a phone they sit in a ba
 - **Outages:** open incidents from provider status pages (last 3 days).
 - **Latest:** the Hacker News front page, Ars Technica, The Verge and TechCrunch (last 3 days).
 - **Watchlist:** type the vendors and products you run (for example `Fortinet, Citrix, Okta`). Matching items are highlighted, and "Watchlist only" hides everything else. Your browser saves the list.
+- **New Zealand:** NCSC NZ alerts and SecurityBrief NZ feed into Threats; RNZ Technology and IT Brief NZ feed into Latest. Their items carry an `NZ` tag, and the **NZ only** switch shows just those.
 - **Tags** such as `ransomware`, `zero-day` and `actively-exploited` are added by keyword. Click one to filter by it.
 
 ## Add or remove sources
@@ -53,6 +76,8 @@ Edit `config/sources.json`. Each source has a `name`, a `type` and a `url`:
 | `gcp` | Google Cloud's `incidents.json` |
 | `cisa-kev` | The CISA Known Exploited Vulnerabilities JSON |
 | `hn` | The Hacker News Algolia API |
+
+An `rss` source can point at an ordinary web page instead of the feed itself: if the page advertises a feed with a `<link rel="alternate">` tag, SystemUpdate finds and reads it. Add `"tags": ["nz"]` (or any other tag) to a source to tag every item from it.
 
 Put a source under `hacked` (Threats), `down` (Outages) or `new` (Latest) to choose which tab it appears in. Restart the app after editing.
 

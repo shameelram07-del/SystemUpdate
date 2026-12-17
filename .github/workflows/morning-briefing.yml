@@ -1,7 +1,13 @@
 name: Morning briefing
 
-# Runs the SystemUpdate checks every morning and posts the result as a GitHub issue
-# assigned to the repository owner, so it arrives as a GitHub notification (email / mobile app).
+# Runs the SystemUpdate checks every morning, posts the result as a GitHub issue assigned to
+# the repository owner (GitHub notification by email / mobile app) and, if the TEAMS_WEBHOOK_URL
+# secret is set, posts a card to a Microsoft Teams channel.
+#
+# Repository settings used (Settings > Secrets and variables > Actions):
+#   secret   TEAMS_WEBHOOK_URL   Teams Workflows webhook URL (optional)
+#   variable BRIEFING_WATCHLIST  e.g. "Fortinet, Citrix, Okta"; Teams card only, never the public issue (optional)
+#   variable DASHBOARD_URL       where you host the dashboard, for an "Open dashboard" button (optional)
 #
 # GitHub cron is UTC only, so there are two schedules and the job keeps whichever one
 # lands at about 6am in Auckland that day: 16:55 UTC in daylight saving (NZDT, +13),
@@ -58,6 +64,7 @@ jobs:
           node src/cli.js --issue briefing
 
       - name: Post the briefing
+        id: issue
         if: steps.gate.outputs.run == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,5 +76,16 @@ jobs:
           for n in $(gh issue list --label briefing --state open --json number --jq '.[].number'); do
             gh issue close "$n" --reason "not planned" --comment "Superseded by a newer briefing."
           done
-          gh issue create --title "$(cat briefing/title.txt)" --body-file briefing/body.md \
-            --label briefing --assignee "$OWNER"
+          url=$(gh issue create --title "$(cat briefing/title.txt)" --body-file briefing/body.md \
+            --label briefing --assignee "$OWNER")
+          echo "Created $url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Post to Teams
+        if: steps.gate.outputs.run == 'true'
+        env:
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          BRIEFING_WATCHLIST: ${{ vars.BRIEFING_WATCHLIST }}
+          DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}
+          BRIEFING_LINK: ${{ steps.issue.outputs.url }}
+        run: node src/notify-teams.js briefing/snapshot.json

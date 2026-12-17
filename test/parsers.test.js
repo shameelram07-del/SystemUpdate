@@ -124,3 +124,53 @@ test('briefing: Markdown lists problems, escapes titles and caps each section', 
   assert.match(out, /Failed: Zoom \(HTTP 503\)/);
   assert.equal(headline(snap), '1 provider with problems, 1 actively exploited');
 });
+
+test('feed autodiscovery finds the advertised RSS link in an HTML page', async () => {
+  const { discoverFeed, looksLikeFeed } = await import('../src/parsers.js');
+  const html = '<html><head><link rel="stylesheet" href="/a.css"><link type="application/rss+xml" rel="alternate" href="/alerts/rss?x=1&amp;y=2"></head></html>';
+  assert.equal(discoverFeed(html, 'https://www.example.govt.nz/alerts/'), 'https://www.example.govt.nz/alerts/rss?x=1&y=2');
+  assert.equal(discoverFeed('<html><head></head></html>', 'https://x/'), null);
+  assert.equal(looksLikeFeed(html), false);
+  assert.equal(looksLikeFeed(fx('rss.xml')), true);
+  assert.equal(looksLikeFeed(fx('atom.xml')), true);
+});
+
+test('tags set on a source are added to its items', async () => {
+  const sources = { hacked: [{ name: 'NZ', type: 'rss', tags: ['nz'] }], down: [], new: [] };
+  const fetcher = async (s) => ({ items: parseFeed(fx('rss.xml'), s) });
+  const snap = await buildSnapshot(sources, { fetcher, now: NOW });
+  assert.ok(snap.streams.hacked.every((i) => i.tags.includes('nz')));
+  assert.ok(snap.streams.hacked[0].tags.includes('ransomware'), 'keyword tags still applied');
+});
+
+test('Teams card: stats, watchlist, NZ section, outages and links', async () => {
+  const { toAdaptiveCard, toTeamsMessage, parseWatchlist } = await import('../src/teams.js');
+  const it = (title, extra = {}) => ({ title, link: `https://x/${encodeURIComponent(title)}`, source: 'S', published: '2026-12-17T11:00:00Z', tags: [], ...extra });
+  const snap = {
+    generatedAt: '2026-12-17T12:00:00Z',
+    services: [{ name: 'GitHub', url: 'https://www.githubstatus.com', indicator: 'major', description: 'Partial System Outage', degraded: [{ name: 'Actions' }] }],
+    streams: {
+      hacked: [it('Fortinet [critical] flaw', { tags: ['actively-exploited'] }), it('NZ council breached', { tags: ['nz', 'breach'] })],
+      down: [],
+      new: [it('New laptop')],
+    },
+    health: [{ ok: true }, { ok: false, name: 'RNZ', error: 'HTTP 404' }],
+  };
+  const card = toAdaptiveCard(snap, { title: 'Morning', link: 'https://github.com/o/r/issues/1', watchlist: parseWatchlist(' Fortinet , ,Okta') });
+  const text = JSON.stringify(card);
+  assert.equal(card.type, 'AdaptiveCard');
+  assert.equal(card.version, '1.4');
+  assert.match(text, /Your watchlist \(1\)/);
+  assert.match(text, /\[Fortinet critical flaw\]\(https:\/\/x\/Fortinet%20%5Bcritical%5D%20flaw\)/, 'brackets stripped from link text');
+  assert.match(text, /New Zealand \(1\)/);
+  assert.match(text, /\*\*\[GitHub\]\(https:\/\/www\.githubstatus\.com\)\*\*: Partial System Outage \(Actions\)/);
+  assert.match(text, /Failed: RNZ/);
+  assert.deepEqual(card.actions, [{ type: 'Action.OpenUrl', title: 'Full briefing', url: 'https://github.com/o/r/issues/1' }]);
+  const stats = card.body[2].columns.map((c) => c.items[0]);
+  assert.deepEqual(stats.map((s) => s.text), ['1', '1', '1']);
+  assert.equal(stats[0].color, 'Attention');
+  const msg = toTeamsMessage(card);
+  assert.equal(msg.attachments[0].contentType, 'application/vnd.microsoft.card.adaptive');
+  // No watchlist section when none is configured
+  assert.doesNotMatch(JSON.stringify(toAdaptiveCard(snap)), /Your watchlist/);
+});

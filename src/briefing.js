@@ -5,6 +5,7 @@ const PER_SECTION = 10;
 export function ago(iso, now = Date.now()) {
   if (!iso) return '';
   const m = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));
+  if (m < 1) return 'just now';
   return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`;
 }
 
