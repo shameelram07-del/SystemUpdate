@@ -87,3 +87,9 @@ export function headline(snap) {
   if (exploited) bits.push(`${exploited} actively exploited`);
   return bits.join(', ');
 }
+
+// "Morning", "Midday" or "Evening" for the 6am, 12pm and 6pm briefings (by local time, so a late start still gets the right name).
+export function briefingName(when, tz = 'Pacific/Auckland') {
+  const hour = Number(new Intl.DateTimeFormat('en-NZ', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(new Date(when)));
+  return hour < 10 ? 'Morning' : hour < 15 ? 'Midday' : 'Evening';
+}

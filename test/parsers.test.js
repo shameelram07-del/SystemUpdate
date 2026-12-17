@@ -284,3 +284,13 @@ test('Microsoft stories are tagged, and a feed limit keeps busy feeds short', as
   const link = await fetchSource({ name: 'Microsoft Teams', type: 'link', url: 'https://status.cloud.microsoft' });
   assert.equal(link.status.indicator, 'link');
 });
+
+test('briefings are named by the New Zealand time they run', async () => {
+  const { briefingName } = await import('../src/briefing.js');
+  // NZDT (+13): 6am, 12pm, 6pm on 17 Dec 2026, each started a few minutes late.
+  assert.equal(briefingName('2026-12-16T17:03:00Z'), 'Morning');
+  assert.equal(briefingName('2026-12-16T23:04:00Z'), 'Midday');
+  assert.equal(briefingName('2026-12-17T05:10:00Z'), 'Evening');
+  // NZST (+12) in July.
+  assert.equal(briefingName('2026-07-01T18:00:00Z'), 'Morning');
+});

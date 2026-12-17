@@ -34,11 +34,11 @@ To switch it on once: on GitHub, go to **Settings**, then **Pages**, and under *
 
 To build the same site on your own computer: `npm run build:static`, then serve the `dist/` folder.
 
-## Morning briefing at 6am
+## Briefings at 6am, 12pm and 6pm
 
-`.github/workflows/morning-briefing.yml` runs the checks every day at about 6am New Zealand time on GitHub Actions. It posts the results as an issue labelled `briefing` and assigned to the repository owner, so it arrives as a GitHub notification by email or in the GitHub mobile app. Yesterday's briefing is closed automatically, so only today's stays open.
+`.github/workflows/morning-briefing.yml` runs the checks three times a day on GitHub Actions: at about 6am, 12pm and 6pm New Zealand time, adjusting for daylight saving. Titles say Morning, Midday or Evening. It posts the results as an issue labelled `briefing` and assigned to the repository owner, so it arrives as a GitHub notification by email or in the GitHub mobile app. Each new briefing closes the previous one, so only the latest stays open.
 
-- To run it now: on GitHub, go to **Actions**, then **Morning briefing**, then **Run workflow**.
+- To run it now: on GitHub, go to **Actions**, then **Briefing (6am, 12pm, 6pm)**, then **Run workflow**.
 - To change the time zone, edit `BRIEFING_TZ` and the two `cron` lines in the workflow.
 - GitHub pauses scheduled workflows in a repository with no commits for 60 days. If the briefings stop, re-enable the workflow from the **Actions** tab.
 
@@ -59,13 +59,13 @@ To set it up (you may need your Microsoft 365 or Entra administrator for steps 2
 3. Under **Certificates & secrets**, create a **New client secret** and copy its **Value** straight away (it's only shown once). Note when it expires and renew it before then.
 4. From the app's **Overview**, copy the **Directory (tenant) ID** and **Application (client) ID**.
 5. For the dashboard on your computer: copy `.env.example` to `.env` and fill in `M365_TENANT_ID`, `M365_CLIENT_ID` and `M365_CLIENT_SECRET`. Git ignores `.env`, so it won't be committed.
-6. For the 6am briefing: add the same three values as repository **secrets** on GitHub (**Settings**, **Secrets and variables**, **Actions**).
+6. For the briefings: add the same three values as repository **secrets** on GitHub (**Settings**, **Secrets and variables**, **Actions**).
 
 If something is wrong, the **Sources** list at the bottom of the dashboard says why. For example, `AADSTS7000215` means the secret is wrong, and "Graph refused access" means admin consent hasn't been granted.
 
 ## Teams briefing
 
-The same 6am run can also post a card to a Microsoft Teams channel. The card shows the three headline numbers, your watchlist matches, what's down, New Zealand items, and the top threats and latest stories, with a button that opens the full briefing on GitHub.
+Each briefing run can also post a card to a Microsoft Teams channel. The card shows the three headline numbers, your watchlist matches, what's down, New Zealand items, and the top threats and latest stories, with a button that opens the full briefing on GitHub.
 
 To set it up:
 

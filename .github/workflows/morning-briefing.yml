@@ -1,6 +1,6 @@
-name: Morning briefing
+name: Briefing (6am, 12pm, 6pm)
 
-# Runs the SystemUpdate checks every morning, posts the result as a GitHub issue assigned to
+# Runs the SystemUpdate checks at 6am, 12pm and 6pm New Zealand time, posts the result as a GitHub issue assigned to
 # the repository owner (GitHub notification by email / mobile app) and, if the TEAMS_WEBHOOK_URL
 # secret is set, posts a card to a Microsoft Teams channel.
 #
@@ -13,14 +13,15 @@ name: Morning briefing
 #   variable DASHBOARD_URL       dashboard address for the "Open dashboard" button (optional; defaults to the GitHub Pages site)
 #
 # GitHub cron is UTC only, so there are two schedules and the job keeps whichever one
-# lands at about 6am in Auckland that day: 16:55 UTC in daylight saving (NZDT, +13),
-# 17:55 UTC otherwise (NZST, +12). It starts at :55 because GitHub often starts
-# scheduled jobs a few minutes late.
+# matches Auckland's clock that day: 16:55, 22:55 and 04:55 UTC in daylight saving
+# (NZDT, +13), 17:55, 23:55 and 05:55 UTC otherwise (NZST, +12). Each run starts at :55
+# because GitHub often starts scheduled jobs a few minutes late. The title says Morning,
+# Midday or Evening by the local time it runs.
 
 on:
   schedule:
-    - cron: '55 16 * * *'
-    - cron: '55 17 * * *'
+    - cron: '55 4,16,22 * * *'
+    - cron: '55 5,17,23 * * *'
   workflow_dispatch: {}
 
 permissions:
@@ -39,15 +40,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Keep only the run that lands at 6am local time
+      - name: Keep only the runs that match New Zealand's clock
         id: gate
         env:
           SCHEDULE: ${{ github.event.schedule }}
         run: |
           offset=$(TZ="$BRIEFING_TZ" date +%z)
           run=true
-          if [ "$SCHEDULE" = '55 16 * * *' ] && [ "$offset" != '+1300' ]; then run=false; fi
-          if [ "$SCHEDULE" = '55 17 * * *' ] && [ "$offset" != '+1200' ]; then run=false; fi
+          if [ "$SCHEDULE" = '55 4,16,22 * * *' ] && [ "$offset" != '+1300' ]; then run=false; fi
+          if [ "$SCHEDULE" = '55 5,17,23 * * *' ] && [ "$offset" != '+1200' ]; then run=false; fi
           echo "Local offset $offset, schedule '${SCHEDULE:-manual}', run=$run"
           echo "run=$run" >> "$GITHUB_OUTPUT"
 
@@ -78,8 +79,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
         run: |
-          gh label create briefing --color 2f5bd3 --description "Daily SystemUpdate briefing" --force
-          # Close earlier briefings so only today's stays open.
+          gh label create briefing --color 2f5bd3 --description "SystemUpdate briefing" --force
+          # Close earlier briefings so only the latest stays open.
           for n in $(gh issue list --label briefing --state open --json number --jq '.[].number'); do
             gh issue close "$n" --reason "not planned" --comment "Superseded by a newer briefing."
           done

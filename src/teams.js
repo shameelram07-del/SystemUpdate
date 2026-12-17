@@ -65,7 +65,7 @@ export function toAdaptiveCard(snap, { title, link, dashboardUrl, watchlist = []
   const failed = snap.health.filter((h) => !h.ok);
 
   const body = [
-    { type: 'TextBlock', text: title ?? 'SystemUpdate morning briefing', size: 'Large', weight: 'Bolder', wrap: true },
+    { type: 'TextBlock', text: title ?? 'SystemUpdate briefing', size: 'Large', weight: 'Bolder', wrap: true },
     { type: 'TextBlock', text: headline(snap), isSubtle: true, spacing: 'None', wrap: true },
     {
       type: 'ColumnSet',
