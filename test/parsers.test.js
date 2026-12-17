@@ -118,7 +118,7 @@ test('briefing: Markdown lists problems, escapes titles and caps each section', 
   assert.match(out, /Couldn't check: Zoom/);
   assert.ok(!out.includes('Cloudflare'));
   assert.match(out, /\[Item \\\*0\\\*\]\(https:\/\/x\/0\)/);
-  assert.match(out, /## Hacked \(12\)/);
+  assert.match(out, /## Threats \(12\)/);
   assert.match(out, /and 2 more on the dashboard/);
   assert.match(out, /S · 1h ago · `actively-exploited`/);
   assert.match(out, /Failed: Zoom \(HTTP 503\)/);

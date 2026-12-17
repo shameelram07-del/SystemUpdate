@@ -33,12 +33,12 @@ npm run snapshot
 
 Two colour themes are built in: **Forest** (dark forest green, sand and electric purple; the default) and **Navy & cream** (light cream, navy and coral). Switch with the two round buttons next to **Refresh**; your browser remembers the choice.
 
-The bottom bar switches between three tabs: **Hacked**, **Down** and **New**. Each tab shows a count; the badge turns red when a tab has watchlist matches or, on **Down**, when a provider has a problem.
+Three tabs: **Threats**, **Outages** and **Latest**. On a phone they sit in a bar docked to the bottom of the screen; on a tablet in a floating bar; on a desktop in a sidebar on the left. Each tab shows a count; the badge turns red when a tab has watchlist matches or, on **Outages**, when a provider has a problem.
 
-- **Service status** (top of the **Down** tab): one light per provider (GitHub, Cloudflare, Google Cloud and others). A plain grey light means operational. Amber, orange and red mean a problem. A dashed grey outline means the status page couldn't be reached.
-- **Hacked:** breaches, ransomware and newly exploited CVEs from BleepingComputer, The Hacker News, Krebs on Security, SecurityWeek and the CISA KEV catalogue (last 14 days).
-- **Down:** open incidents from provider status pages (last 3 days).
-- **New:** the Hacker News front page, Ars Technica, The Verge and TechCrunch (last 3 days).
+- **Service status** (top of the **Outages** tab): one light per provider (GitHub, Cloudflare, Google Cloud and others). A plain grey light means operational. Amber, orange and red mean a problem. A dashed grey outline means the status page couldn't be reached.
+- **Threats:** breaches, ransomware and newly exploited CVEs from BleepingComputer, The Hacker News, Krebs on Security, SecurityWeek and the CISA KEV catalogue (last 14 days).
+- **Outages:** open incidents from provider status pages (last 3 days).
+- **Latest:** the Hacker News front page, Ars Technica, The Verge and TechCrunch (last 3 days).
 - **Watchlist:** type the vendors and products you run (for example `Fortinet, Citrix, Okta`). Matching items are highlighted, and "Watchlist only" hides everything else. Your browser saves the list.
 - **Tags** such as `ransomware`, `zero-day` and `actively-exploited` are added by keyword. Click one to filter by it.
 
@@ -54,7 +54,7 @@ Edit `config/sources.json`. Each source has a `name`, a `type` and a `url`:
 | `cisa-kev` | The CISA Known Exploited Vulnerabilities JSON |
 | `hn` | The Hacker News Algolia API |
 
-Put a source under `hacked`, `down` or `new` to choose which column it appears in. Restart the app after editing.
+Put a source under `hacked` (Threats), `down` (Outages) or `new` (Latest) to choose which tab it appears in. Restart the app after editing.
 
 ## Settings
 

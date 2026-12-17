@@ -17,9 +17,9 @@ function split(snap) {
 }
 
 const SECTIONS = [
-  ['hacked', 'Hacked', 'HACKED'],
-  ['down', 'Outage reports', 'OUTAGE REPORTS'],
-  ['new', 'New', 'NEW'],
+  ['hacked', 'Threats', 'THREATS'],
+  ['down', 'Outages', 'OUTAGES'],
+  ['new', 'Latest', 'LATEST'],
 ];
 
 export function toText(snap, now = Date.now()) {
