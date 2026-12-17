@@ -1,0 +1,73 @@
+name: Morning briefing
+
+# Runs the SystemUpdate checks every morning and posts the result as a GitHub issue
+# assigned to the repository owner, so it arrives as a GitHub notification (email / mobile app).
+#
+# GitHub cron is UTC only, so there are two schedules and the job keeps whichever one
+# lands at about 6am in Auckland that day: 16:55 UTC in daylight saving (NZDT, +13),
+# 17:55 UTC otherwise (NZST, +12). It starts at :55 because GitHub often starts
+# scheduled jobs a few minutes late.
+
+on:
+  schedule:
+    - cron: '55 16 * * *'
+    - cron: '55 17 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: morning-briefing
+  cancel-in-progress: false
+
+env:
+  BRIEFING_TZ: Pacific/Auckland
+
+jobs:
+  briefing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Keep only the run that lands at 6am local time
+        id: gate
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          offset=$(TZ="$BRIEFING_TZ" date +%z)
+          run=true
+          if [ "$SCHEDULE" = '55 16 * * *' ] && [ "$offset" != '+1300' ]; then run=false; fi
+          if [ "$SCHEDULE" = '55 17 * * *' ] && [ "$offset" != '+1200' ]; then run=false; fi
+          echo "Local offset $offset, schedule '${SCHEDULE:-manual}', run=$run"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Run the checks
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          npm ci --omit=dev
+          node src/cli.js --issue briefing
+
+      - name: Post the briefing
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          gh label create briefing --color 2f5bd3 --description "Daily SystemUpdate briefing" --force
+          # Close earlier briefings so only today's stays open.
+          for n in $(gh issue list --label briefing --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --reason "not planned" --comment "Superseded by a newer briefing."
+          done
+          gh issue create --title "$(cat briefing/title.txt)" --body-file briefing/body.md \
+            --label briefing --assignee "$OWNER"

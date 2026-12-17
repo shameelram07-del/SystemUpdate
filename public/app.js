@@ -3,7 +3,19 @@ const WATCH_KEY = 'systemupdate.watchlist';
 const AUTO_RELOAD_MS = 5 * 60_000;
 const HOT_TAGS = new Set(['ransomware', 'zero-day', 'actively-exploited', 'breach']);
 
+const TABS = ['hacked', 'down', 'new'];
+
 let snapshot = null;
+
+function showTab(tab, { push = true } = {}) {
+  if (!TABS.includes(tab)) tab = 'hacked';
+  for (const t of TABS) {
+    $(`tab-${t}`).hidden = t !== tab;
+    $(`nav-${t}`).setAttribute('aria-selected', String(t === tab));
+  }
+  if (push && location.hash !== `#${tab}`) history.replaceState(null, '', `#${tab}`);
+  window.scrollTo({ top: 0 });
+}
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -65,6 +77,18 @@ function render() {
     if (q) items = items.filter((it) => matches(it, [q]));
     if (watchOnly) items = terms.length ? items.filter((it) => matches(it, terms)) : [];
     $(`count-${key}`).textContent = items.length;
+    const watchedHits = terms.length ? items.filter((it) => matches(it, terms)).length : 0;
+    const badge = $(`badge-${key}`);
+    if (key === 'down') {
+      const problems = snapshot.services.filter((s) => !['none', 'unknown'].includes(s.indicator)).length;
+      badge.textContent = problems || '';
+      badge.className = `badge${problems ? ' alert' : ''}`;
+      badge.title = problems ? `${problems} provider(s) with problems` : '';
+    } else {
+      badge.textContent = items.length || '';
+      badge.className = `badge${watchedHits ? ' alert' : ''}`;
+      badge.title = watchedHits ? `${watchedHits} match your watchlist` : '';
+    }
     $(`list-${key}`).innerHTML = items.length
       ? items.map((it) => renderItem(it, terms.length && matches(it, terms))).join('')
       : `<li class="empty">${key === 'down' && !q && !watchOnly ? 'No open incidents on monitored status pages.' : 'Nothing matches.'}</li>`;
@@ -95,11 +119,21 @@ async function load(force = false) {
   }
 }
 
+function updateWatchPreview() {
+  const terms = watchTerms();
+  $('watch-preview').textContent = terms.length ? `(${terms.join(', ')})` : '(empty: add the vendors you run)';
+}
+
 $('watchlist').value = localStorage.getItem(WATCH_KEY) ?? '';
+updateWatchPreview();
 $('watchlist').addEventListener('input', () => {
   localStorage.setItem(WATCH_KEY, $('watchlist').value);
+  updateWatchPreview();
   render();
 });
+document.querySelectorAll('.bottom-nav [data-tab]').forEach((btn) => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1), { push: false }));
+showTab(location.hash.slice(1), { push: false });
 $('search').addEventListener('input', render);
 $('watchOnly').addEventListener('change', render);
 $('refresh').addEventListener('click', () => load(true));

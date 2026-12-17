@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SystemUpdate</title>
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -12,47 +12,61 @@
       <h1>SystemUpdate</h1>
       <p id="updated" class="muted">Loading…</p>
     </div>
-    <div class="controls">
-      <input id="search" type="search" placeholder="Filter, e.g. Fortinet, CVE, AWS" aria-label="Filter items">
-      <label class="toggle"><input id="watchOnly" type="checkbox"> Watchlist only</label>
-      <button id="refresh" type="button">Refresh</button>
-    </div>
+    <button id="refresh" type="button">Refresh</button>
   </header>
 
-  <section class="watch">
-    <label for="watchlist">Your watchlist <span class="muted">(vendors and products you run; matches are highlighted)</span></label>
+  <div class="controls">
+    <input id="search" type="search" placeholder="Filter, e.g. Fortinet, CVE, AWS" aria-label="Filter items">
+    <label class="toggle"><input id="watchOnly" type="checkbox"> Watchlist only</label>
+  </div>
+  <details class="watch">
+    <summary>Your watchlist <span id="watch-preview" class="muted"></span></summary>
+    <label for="watchlist" class="muted">Vendors and products you run, separated by commas. Matches are highlighted.</label>
     <input id="watchlist" type="text" placeholder="Microsoft, Fortinet, Cisco, VMware, Citrix, Okta, AWS">
-  </section>
+  </details>
 
-  <section aria-labelledby="status-h">
-    <h2 id="status-h" class="section-h">Service status</h2>
-    <div id="services" class="services"></div>
-  </section>
-
-  <main class="streams">
-    <section class="stream" data-stream="hacked">
-      <h2><span class="dot hacked"></span>Hacked <span class="count" id="count-hacked"></span></h2>
+  <main>
+    <section class="stream" id="tab-hacked" data-stream="hacked" role="tabpanel" aria-labelledby="nav-hacked">
+      <h2>Hacked <span class="count" id="count-hacked"></span></h2>
       <p class="muted sub">Breaches, ransomware and actively exploited vulnerabilities</p>
       <ol class="items" id="list-hacked"></ol>
     </section>
-    <section class="stream" data-stream="down">
-      <h2><span class="dot down"></span>Down <span class="count" id="count-down"></span></h2>
-      <p class="muted sub">Incidents from provider status pages</p>
+
+    <section class="stream" id="tab-down" data-stream="down" role="tabpanel" aria-labelledby="nav-down" hidden>
+      <h2>Down <span class="count" id="count-down"></span></h2>
+      <p class="muted sub">Provider status right now, then open incidents</p>
+      <div id="services" class="services"></div>
       <ol class="items" id="list-down"></ol>
     </section>
-    <section class="stream" data-stream="new">
-      <h2><span class="dot new"></span>New <span class="count" id="count-new"></span></h2>
+
+    <section class="stream" id="tab-new" data-stream="new" role="tabpanel" aria-labelledby="nav-new" hidden>
+      <h2>New <span class="count" id="count-new"></span></h2>
       <p class="muted sub">Launches, releases and what people are talking about</p>
       <ol class="items" id="list-new"></ol>
     </section>
+
+    <footer>
+      <details>
+        <summary id="health-summary">Sources</summary>
+        <ul id="health" class="health"></ul>
+      </details>
+    </footer>
   </main>
 
-  <footer>
-    <details>
-      <summary id="health-summary">Sources</summary>
-      <ul id="health" class="health"></ul>
-    </details>
-  </footer>
+  <nav class="bottom-nav" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" id="nav-hacked" data-tab="hacked" aria-controls="tab-hacked" aria-selected="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="M12 8v5M12 16.5v.5"/></svg>
+      <span>Hacked</span><b class="badge" id="badge-hacked"></b>
+    </button>
+    <button type="button" role="tab" id="nav-down" data-tab="down" aria-controls="tab-down" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+      <span>Down</span><b class="badge" id="badge-down"></b>
+    </button>
+    <button type="button" role="tab" id="nav-new" data-tab="new" aria-controls="tab-new" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 5.6L20 9.3l-4.3 3.9 1.3 5.8L12 16l-5 3 1.3-5.8L4 9.3l5.6-.7L12 3Z"/></svg>
+      <span>New</span><b class="badge" id="badge-new"></b>
+    </button>
+  </nav>
 
   <script src="/app.js" type="module"></script>
 </body>

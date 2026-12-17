@@ -95,3 +95,32 @@ test('buildSnapshot combines sources, dedupes, filters by age and reports failur
   assert.equal(snap.services[1].indicator, 'unknown');
   assert.deepEqual(snap.health.filter((h) => !h.ok).map((h) => h.error), ['HTTP 503']);
 });
+
+test('briefing: Markdown lists problems, escapes titles and caps each section', async () => {
+  const { toMarkdown, headline } = await import('../src/briefing.js');
+  const item = (n, extra = {}) => ({ title: `Item *${n}*`, link: `https://x/${n}`, source: 'S', published: '2026-12-17T11:00:00Z', tags: [], ...extra });
+  const snap = {
+    generatedAt: '2026-12-17T12:00:00Z',
+    services: [
+      { name: 'GitHub', url: 'https://www.githubstatus.com', indicator: 'major', description: 'Partial System Outage', degraded: [{ name: 'Actions' }] },
+      { name: 'Zoom', url: 'https://status.zoom.us', indicator: 'unknown', description: "Couldn't check" },
+      { name: 'Cloudflare', url: 'https://www.cloudflarestatus.com', indicator: 'none', description: 'OK' },
+    ],
+    streams: {
+      hacked: Array.from({ length: 12 }, (_, i) => item(i, i === 0 ? { tags: ['actively-exploited'] } : {})),
+      down: [],
+      new: [item('n')],
+    },
+    health: [{ ok: true }, { ok: false, name: 'Zoom', error: 'HTTP 503' }],
+  };
+  const out = toMarkdown(snap, Date.parse('2026-12-17T12:00:00Z'));
+  assert.match(out, /\*\*\[GitHub\]\(https:\/\/www\.githubstatus\.com\)\*\*: Partial System Outage \(Actions\)/);
+  assert.match(out, /Couldn't check: Zoom/);
+  assert.ok(!out.includes('Cloudflare'));
+  assert.match(out, /\[Item \\\*0\\\*\]\(https:\/\/x\/0\)/);
+  assert.match(out, /## Hacked \(12\)/);
+  assert.match(out, /and 2 more on the dashboard/);
+  assert.match(out, /S · 1h ago · `actively-exploited`/);
+  assert.match(out, /Failed: Zoom \(HTTP 503\)/);
+  assert.equal(headline(snap), '1 provider with problems, 1 actively exploited');
+});

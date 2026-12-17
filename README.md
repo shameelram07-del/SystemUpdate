@@ -21,9 +21,19 @@ For a quick text briefing in the terminal instead:
 npm run snapshot
 ```
 
+## Morning briefing at 6am
+
+`.github/workflows/morning-briefing.yml` runs the checks every day at about 6am New Zealand time on GitHub Actions. It posts the results as an issue labelled `briefing` and assigned to the repository owner, so it arrives as a GitHub notification by email or in the GitHub mobile app. Yesterday's briefing is closed automatically, so only today's stays open.
+
+- To run it now: on GitHub, go to **Actions**, then **Morning briefing**, then **Run workflow**.
+- To change the time zone, edit `BRIEFING_TZ` and the two `cron` lines in the workflow.
+- GitHub pauses scheduled workflows in a repository with no commits for 60 days. If the briefings stop, re-enable the workflow from the **Actions** tab.
+
 ## What you see
 
-- **Service status:** one light per provider (GitHub, Cloudflare, Google Cloud and others). Green means operational. Amber, orange and red mean a problem. A dashed grey outline means the status page couldn't be reached.
+The bottom bar switches between three tabs: **Hacked**, **Down** and **New**. Each tab shows a count; the badge turns red when a tab has watchlist matches or, on **Down**, when a provider has a problem.
+
+- **Service status** (top of the **Down** tab): one light per provider (GitHub, Cloudflare, Google Cloud and others). Green means operational. Amber, orange and red mean a problem. A dashed grey outline means the status page couldn't be reached.
 - **Hacked:** breaches, ransomware and newly exploited CVEs from BleepingComputer, The Hacker News, Krebs on Security, SecurityWeek and the CISA KEV catalogue (last 14 days).
 - **Down:** open incidents from provider status pages (last 3 days).
 - **New:** the Hacker News front page, Ars Technica, The Verge and TechCrunch (last 3 days).
