@@ -6,7 +6,7 @@ It pulls security news, the CISA list of actively exploited vulnerabilities, pro
 
 ## Run it
 
-You need Node.js 20 or later.
+You need Node.js 22.9 or later.
 
 ```bash
 npm install
@@ -28,6 +28,23 @@ npm run snapshot
 - To run it now: on GitHub, go to **Actions**, then **Morning briefing**, then **Run workflow**.
 - To change the time zone, edit `BRIEFING_TZ` and the two `cron` lines in the workflow.
 - GitHub pauses scheduled workflows in a repository with no commits for 60 days. If the briefings stop, re-enable the workflow from the **Actions** tab.
+
+## Microsoft 365 service health
+
+SystemUpdate can show your organisation's Microsoft 365 service health (the same information as **Service health** in the Microsoft 365 admin centre) as a status light on the **Outages** tab, with open incidents and advisories listed below it. It reads the Microsoft Graph service health API, which needs an app registration that a Microsoft 365 administrator approves. Until it's set up, the light reads "Not set up".
+
+This is your organisation's own data, so it appears only on your dashboard and in the Teams card. It is never put in the public GitHub issue.
+
+To set it up (you may need your Microsoft 365 or Entra administrator for steps 2 and 3):
+
+1. In the Microsoft Entra admin centre, go to **App registrations** and select **New registration**. Name it SystemUpdate, choose **Accounts in this organizational directory only**, leave the redirect URI empty, and register.
+2. Under **API permissions**, select **Add a permission**, **Microsoft Graph**, **Application permissions**, then tick **ServiceHealth.Read.All**. It is read-only. Then select **Grant admin consent**.
+3. Under **Certificates & secrets**, create a **New client secret** and copy its **Value** straight away (it's only shown once). Note when it expires and renew it before then.
+4. From the app's **Overview**, copy the **Directory (tenant) ID** and **Application (client) ID**.
+5. For the dashboard on your computer: copy `.env.example` to `.env` and fill in `M365_TENANT_ID`, `M365_CLIENT_ID` and `M365_CLIENT_SECRET`. Git ignores `.env`, so it won't be committed.
+6. For the 6am briefing: add the same three values as repository **secrets** on GitHub (**Settings**, **Secrets and variables**, **Actions**).
+
+If something is wrong, the **Sources** list at the bottom of the dashboard says why. For example, `AADSTS7000215` means the secret is wrong, and "Graph refused access" means admin consent hasn't been granted.
 
 ## Teams briefing
 

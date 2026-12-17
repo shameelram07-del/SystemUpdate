@@ -9,6 +9,7 @@
     {"name": "CISA Known Exploited Vulns", "type": "cisa-kev", "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", "limit": 25}
   ],
   "down": [
+    {"name": "Microsoft 365", "type": "m365"},
     {"name": "GitHub", "type": "statuspage", "url": "https://www.githubstatus.com"},
     {"name": "Cloudflare", "type": "statuspage", "url": "https://www.cloudflarestatus.com"},
     {"name": "Atlassian", "type": "statuspage", "url": "https://status.atlassian.com"},

@@ -29,7 +29,7 @@ function itemBlocks(items, now) {
       { type: 'TextBlock', text: `[${linkText(it.title)}](${it.link})`, wrap: true },
       {
         type: 'TextBlock',
-        text: [it.source, ago(it.published, now), it.tags?.includes('nz') ? 'NZ' : null, it.tags?.includes('actively-exploited') ? '⚠ actively exploited' : null]
+        text: [it.source, ago(it.published, now), it.tags?.includes('nz') ? 'NZ' : null, it.tags?.includes('actively-exploited') ? '⚠ actively exploited' : null, it.tags?.includes('m365') ? (it.tags.includes('incident') ? 'incident' : 'advisory') : null]
           .filter(Boolean)
           .join(' · '),
         isSubtle: true,
@@ -90,7 +90,8 @@ export function toAdaptiveCard(snap, { title, link, dashboardUrl, watchlist = []
   body.push(heading('Outages right now'));
   if (!problems.length) body.push({ type: 'TextBlock', text: '✅ All monitored providers operational', wrap: true });
   for (const s of problems) {
-    const parts = s.degraded?.length ? ` (${s.degraded.map((d) => d.name).join(', ')})` : '';
+    const named = s.degraded?.filter((d) => !s.description.includes(d.name)) ?? [];
+    const parts = named.length ? ` (${named.map((d) => d.name).join(', ')})` : '';
     body.push({
       type: 'TextBlock',
       text: `**[${linkText(s.name)}](${s.url})**: ${s.description}${parts}`,
@@ -98,6 +99,12 @@ export function toAdaptiveCard(snap, { title, link, dashboardUrl, watchlist = []
       wrap: true,
       spacing: 'Small',
     });
+  }
+
+  const m365 = snap.streams.down.filter((it) => it.tags?.includes('m365'));
+  if (m365.length) {
+    body.push({ type: 'TextBlock', text: `Microsoft 365 issues (${m365.length})`, weight: 'Bolder', spacing: 'Medium', wrap: true });
+    body.push(...itemBlocks(m365.slice(0, PER_SECTION), now));
   }
 
   if (nz.length) {

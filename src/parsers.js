@@ -215,3 +215,56 @@ export function tagItem(item) {
   for (const [tag, re] of TAG_RULES) if (re.test(hay)) tags.add(tag);
   return { ...item, tags: [...tags] };
 }
+
+// Microsoft 365 service health (Microsoft Graph: /admin/serviceAnnouncement/healthOverviews?$expand=issues).
+const M365_HEALTHY = new Set([
+  'serviceOperational', 'serviceRestored', 'resolved', 'resolvedExternal', 'mitigated', 'mitigatedExternal',
+  'falsePositive', 'postIncidentReviewPublished', 'investigationSuspended',
+]);
+const M365_LEVEL = { serviceInterruption: 'major', serviceDegradation: 'minor', extendedRecovery: 'minor', restoringService: 'minor', verifyingService: 'minor', investigating: 'minor', confirmed: 'minor', reported: 'minor' };
+const M365_RANK = { none: 0, minor: 1, major: 2 };
+const words = (s) => String(s ?? '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+
+export function parseM365(json, source) {
+  const overviews = asArray(json.value);
+  const degraded = overviews
+    .filter((o) => o.status && !M365_HEALTHY.has(o.status))
+    .map((o) => ({ name: o.service, status: o.status }));
+  const indicator = degraded.reduce((worst, d) => {
+    const lvl = M365_LEVEL[d.status] ?? 'minor';
+    return M365_RANK[lvl] > M365_RANK[worst] ? lvl : worst;
+  }, 'none');
+
+  const issues = overviews.flatMap((o) => asArray(o.issues)).filter((i) => !i.isResolved);
+  const incidents = issues.filter((i) => i.classification === 'incident').length;
+  const advisories = issues.length - incidents;
+  const portal = 'https://admin.microsoft.com/Adminportal/Home#/servicehealth';
+
+  const items = issues.map((i) => ({
+    id: i.id,
+    source: source.name,
+    title: `${i.service ?? 'Microsoft 365'}: ${cleanText(i.title, 0)}`,
+    link: `${portal}/:/alerts/${encodeURIComponent(i.id)}`,
+    summary: cleanText(`${i.id} · ${i.impactDescription ?? ''}`),
+    published: toIso(i.lastModifiedDateTime ?? i.startDateTime),
+    severity: i.classification === 'incident' ? 'major' : 'minor',
+    state: words(i.status),
+    tags: ['m365', i.classification === 'incident' ? 'incident' : 'advisory'],
+    private: true,
+  }));
+
+  const parts = [];
+  if (incidents) parts.push(`${incidents} incident${incidents > 1 ? 's' : ''}`);
+  if (advisories) parts.push(`${advisories} advisor${advisories > 1 ? 'ies' : 'y'}`);
+  return {
+    status: {
+      name: source.name,
+      url: portal,
+      indicator,
+      description: indicator === 'none' ? (parts.length ? `Operational · ${parts.join(', ')}` : 'All services operational') : `${degraded.map((d) => `${d.name}: ${words(d.status)}`).join('; ')}`,
+      degraded,
+      private: true,
+    },
+    items,
+  };
+}

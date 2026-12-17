@@ -1,0 +1,15 @@
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#admin/serviceAnnouncement/healthOverviews(issues())",
+  "value": [
+    { "service": "Exchange Online", "status": "serviceDegradation", "id": "Exchange",
+      "issues": [
+        { "id": "EX123456", "title": "Some users can't send email with attachments", "impactDescription": "Users may see delivery delays for messages with attachments.", "classification": "incident", "status": "serviceDegradation", "service": "Exchange Online", "isResolved": false, "startDateTime": "2026-12-17T08:00:00Z", "lastModifiedDateTime": "2026-12-17T10:30:00Z" },
+        { "id": "EX120000", "title": "Old resolved issue", "classification": "incident", "status": "serviceRestored", "service": "Exchange Online", "isResolved": true, "startDateTime": "2026-12-01T08:00:00Z", "lastModifiedDateTime": "2026-12-02T08:00:00Z" }
+      ] },
+    { "service": "Microsoft Teams", "status": "serviceOperational", "id": "microsoftteams",
+      "issues": [
+        { "id": "TM654321", "title": "Delays seeing new chat messages in the web client", "impactDescription": "Users may notice delays.", "classification": "advisory", "status": "investigating", "service": "Microsoft Teams", "isResolved": false, "startDateTime": "2026-12-17T09:00:00Z", "lastModifiedDateTime": "2026-12-17T11:00:00Z" }
+      ] },
+    { "service": "SharePoint Online", "status": "serviceOperational", "id": "SharePoint", "issues": [] }
+  ]
+}

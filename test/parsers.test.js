@@ -174,3 +174,65 @@ test('Teams card: stats, watchlist, NZ section, outages and links', async () => 
   // No watchlist section when none is configured
   assert.doesNotMatch(JSON.stringify(toAdaptiveCard(snap)), /Your watchlist/);
 });
+
+test('Microsoft 365: worst service status, open issues only, marked private', async () => {
+  const { parseM365 } = await import('../src/parsers.js');
+  const { status, items } = parseM365(json('m365.json'), { name: 'Microsoft 365' });
+  assert.equal(status.indicator, 'minor');
+  assert.deepEqual(status.degraded, [{ name: 'Exchange Online', status: 'serviceDegradation' }]);
+  assert.equal(items.length, 2, 'resolved issue dropped');
+  assert.equal(items[0].title, "Exchange Online: Some users can't send email with attachments");
+  assert.equal(items[0].severity, 'major');
+  assert.equal(items[1].severity, 'minor');
+  assert.match(items[0].link, /servicehealth\/:\/alerts\/EX123456$/);
+  assert.ok(items.every((i) => i.private && i.tags.includes('m365')));
+  assert.ok(status.private);
+  const healthy = parseM365({ value: [{ service: 'Teams', status: 'serviceOperational', issues: [] }] }, { name: 'M' });
+  assert.equal(healthy.status.indicator, 'none');
+  assert.equal(healthy.status.description, 'All services operational');
+});
+
+test('Microsoft 365: signs in with client credentials, then reads Graph', async () => {
+  const { fetchM365 } = await import('../src/aggregator.js');
+  const calls = [];
+  const fetchImpl = async (url, opts = {}) => {
+    calls.push({ url: String(url), opts });
+    if (String(url).includes('login.microsoftonline.com')) return new Response(JSON.stringify({ access_token: 'tok', expires_in: 3600 }), { status: 200 });
+    return new Response(fx('m365.json'), { status: 200 });
+  };
+  const env = { M365_TENANT_ID: 'tenant-1', M365_CLIENT_ID: 'app-1', M365_CLIENT_SECRET: 's3cret' };
+  const r = await fetchM365({ name: 'Microsoft 365' }, { env, fetchImpl });
+  assert.equal(r.items.length, 2);
+  assert.match(calls[0].url, /login\.microsoftonline\.com\/tenant-1\/oauth2\/v2\.0\/token$/);
+  assert.match(String(calls[0].opts.body), /grant_type=client_credentials/);
+  assert.match(String(calls[0].opts.body), /scope=https%3A%2F%2Fgraph\.microsoft\.com%2F\.default/);
+  assert.match(calls[1].url, /graph\.microsoft\.com\/v1\.0\/admin\/serviceAnnouncement\/healthOverviews\?\$expand=issues/);
+  assert.equal(calls[1].opts.headers.Authorization, 'Bearer tok');
+
+  const none = await fetchM365({ name: 'Microsoft 365' }, { env: {}, fetchImpl });
+  assert.equal(none.skipped, true);
+  assert.equal(none.status.description, 'Not set up (see README)');
+});
+
+test('public Markdown briefing leaves out Microsoft 365 tenant data', async () => {
+  const { toMarkdown } = await import('../src/briefing.js');
+  const { parseM365 } = await import('../src/parsers.js');
+  const m = parseM365(json('m365.json'), { name: 'Microsoft 365' });
+  const snap = {
+    generatedAt: '2026-12-17T12:00:00Z',
+    services: [m.status],
+    streams: { hacked: [], down: m.items, new: [] },
+    health: [{ name: 'Microsoft 365', ok: false, error: 'Microsoft sign-in failed', private: true }],
+  };
+  const md = toMarkdown(snap, NOW);
+  assert.doesNotMatch(md, /Exchange|Microsoft 365|EX123456/);
+  assert.match(md, /All monitored services operational/);
+});
+
+test('dedupe ignores tracking queries but keeps #fragments apart', async () => {
+  const mk = (link) => ({ title: link, link, source: 'S', published: '2026-12-17T11:00:00Z' });
+  const sources = { hacked: [], down: [{ name: 'A', type: 'x' }], new: [] };
+  const fetcher = async () => ({ items: [mk('https://a/x?utm_source=rss'), mk('https://a/x'), mk('https://admin/#/alerts/EX1'), mk('https://admin/#/alerts/TM2')] });
+  const snap = await buildSnapshot(sources, { fetcher, now: NOW });
+  assert.deepEqual(snap.streams.down.map((i) => i.link).sort(), ['https://a/x?utm_source=rss', 'https://admin/#/alerts/EX1', 'https://admin/#/alerts/TM2']);
+});

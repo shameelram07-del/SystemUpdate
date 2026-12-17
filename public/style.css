@@ -156,7 +156,7 @@ input[type=search]:focus, input[type=text]:focus { outline: none; border-color: 
 }
 .svc:hover { border-color: var(--line-strong); }
 .svc .light { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
-.svc strong { font-weight: 600; }
+.svc strong { font-weight: 600; white-space: nowrap; }
 .svc small { color: var(--muted); font-size: 12px; }
 .svc[data-ind=none] { color: var(--muted); }
 .svc[data-ind=none] strong { font-weight: 500; }

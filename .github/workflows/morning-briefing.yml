@@ -6,6 +6,9 @@ name: Morning briefing
 #
 # Repository settings used (Settings > Secrets and variables > Actions):
 #   secret   TEAMS_WEBHOOK_URL   Teams Workflows webhook URL (optional)
+#   secrets  M365_TENANT_ID, M365_CLIENT_ID, M365_CLIENT_SECRET
+#                                Microsoft 365 service health via Graph (optional). Shown in Teams only,
+#                                never in the public issue.
 #   variable BRIEFING_WATCHLIST  e.g. "Fortinet, Citrix, Okta"; Teams card only, never the public issue (optional)
 #   variable DASHBOARD_URL       where you host the dashboard, for an "Open dashboard" button (optional)
 #
@@ -59,6 +62,10 @@ jobs:
 
       - name: Run the checks
         if: steps.gate.outputs.run == 'true'
+        env:
+          M365_TENANT_ID: ${{ secrets.M365_TENANT_ID }}
+          M365_CLIENT_ID: ${{ secrets.M365_CLIENT_ID }}
+          M365_CLIENT_SECRET: ${{ secrets.M365_CLIENT_SECRET }}
         run: |
           npm ci --omit=dev
           node src/cli.js --issue briefing
@@ -89,3 +96,7 @@ jobs:
           DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}
           BRIEFING_LINK: ${{ steps.issue.outputs.url }}
         run: node src/notify-teams.js briefing/snapshot.json
+
+      - name: Delete the saved snapshot
+        if: always()
+        run: rm -rf briefing

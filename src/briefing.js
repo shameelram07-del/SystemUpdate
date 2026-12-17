@@ -9,6 +9,17 @@ export function ago(iso, now = Date.now()) {
   return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`;
 }
 
+/** Drops anything marked private (your Microsoft 365 tenant's health) for public output. */
+export function publicOnly(snap) {
+  const keep = (x) => !x.private;
+  return {
+    ...snap,
+    services: snap.services.filter(keep),
+    streams: Object.fromEntries(Object.entries(snap.streams).map(([k, v]) => [k, v.filter(keep)])),
+    health: snap.health.filter(keep),
+  };
+}
+
 function split(snap) {
   return {
     problems: snap.services.filter((s) => !['none', 'unknown'].includes(s.indicator)),
@@ -42,6 +53,7 @@ export function toText(snap, now = Date.now()) {
 const md = (s) => String(s ?? '').replace(/([\\`*_[\]<>|])/g, '\\$1');
 
 export function toMarkdown(snap, now = Date.now()) {
+  snap = publicOnly(snap);
   const { problems, unchecked, failed } = split(snap);
   const out = ['## Down right now', ''];
   if (!problems.length) out.push('✅ All monitored services operational');

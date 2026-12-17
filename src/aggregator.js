@@ -1,6 +1,6 @@
 // Fetches every configured source, normalises the results and keeps a cached snapshot.
 import { readFile } from 'node:fs/promises';
-import { parseFeed, parseStatuspage, parseGcp, parseCisaKev, parseHn, tagItem, looksLikeFeed, discoverFeed } from './parsers.js';
+import { parseFeed, parseStatuspage, parseGcp, parseCisaKev, parseHn, parseM365, tagItem, looksLikeFeed, discoverFeed } from './parsers.js';
 
 const FETCH_TIMEOUT_MS = 15_000;
 const DAY = 24 * 3600 * 1000;
@@ -33,6 +33,47 @@ async function getFeedText(url) {
   return get(feedUrl, 'text');
 }
 
+// Microsoft 365 service health via Microsoft Graph, using an Entra ID app registration with the
+// application permission ServiceHealth.Read.All (admin consent). Credentials come from the environment.
+const GRAPH_HEALTH = 'https://graph.microsoft.com/v1.0/admin/serviceAnnouncement/healthOverviews?$expand=issues';
+let graphToken = null; // { value, expires }
+
+export function m365Credentials(env = process.env) {
+  const { M365_TENANT_ID: tenant, M365_CLIENT_ID: clientId, M365_CLIENT_SECRET: secret } = env;
+  return tenant && clientId && secret ? { tenant, clientId, secret } : null;
+}
+
+async function graphAccessToken({ tenant, clientId, secret }, fetchImpl) {
+  if (graphToken && graphToken.expires > Date.now() + 60_000) return graphToken.value;
+  const res = await fetchImpl(`https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: clientId, client_secret: secret, scope: 'https://graph.microsoft.com/.default' }),
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  const json = await res.json().catch(() => ({}));
+  // Report Microsoft's error code (e.g. AADSTS7000215 = wrong secret) but never the secret itself.
+  if (!res.ok) throw new Error(`Microsoft sign-in failed: ${json.error_codes?.[0] ? `AADSTS${json.error_codes[0]}` : json.error ?? `HTTP ${res.status}`}`);
+  graphToken = { value: json.access_token, expires: Date.now() + (json.expires_in ?? 3600) * 1000 };
+  return graphToken.value;
+}
+
+export async function fetchM365(source, { env = process.env, fetchImpl = fetch } = {}) {
+  const creds = m365Credentials(env);
+  if (!creds) {
+    return {
+      skipped: true,
+      status: { name: source.name, url: 'https://admin.microsoft.com/Adminportal/Home#/servicehealth', indicator: 'unknown', description: 'Not set up (see README)', degraded: [], private: true },
+      items: [],
+    };
+  }
+  const token = await graphAccessToken(creds, fetchImpl);
+  const res = await fetchImpl(GRAPH_HEALTH, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (res.status === 403) throw new Error('Graph refused access: grant ServiceHealth.Read.All with admin consent');
+  if (!res.ok) throw new Error(`Graph HTTP ${res.status}`);
+  return parseM365(await res.json(), source);
+}
+
 /** Returns { items, status? } for one source. */
 export async function fetchSource(source) {
   switch (source.type) {
@@ -44,6 +85,8 @@ export async function fetchSource(source) {
       return parseGcp(await get(source.url, 'json'), source);
     case 'cisa-kev':
       return { items: parseCisaKev(await get(source.url, 'json'), source) };
+    case 'm365':
+      return fetchM365(source);
     case 'hn':
       return { items: parseHn(await get(source.url, 'json'), source) };
     default:
@@ -57,7 +100,9 @@ function finalise(items, category, now) {
     .filter((it) => it.title && it.link)
     .filter((it) => !it.published || now - Date.parse(it.published) <= MAX_AGE[category])
     .filter((it) => {
-      const key = it.link.replace(/[?#].*$/, '') || it.id;
+      // Same story from two feeds: ignore query strings (tracking), but keep #fragments, which
+      // single-page apps such as the Microsoft 365 admin centre use to tell items apart.
+      const key = it.link.replace(/\?[^#]*/, '') || it.id;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -85,12 +130,12 @@ export async function buildSnapshot(sources, { fetcher = fetchSource, now = Date
       const extra = source.tags ?? [];
       streams[category]?.push(...(r.value.items ?? []).map((it) => (extra.length ? { ...it, tags: [...new Set([...(it.tags ?? []), ...extra])] } : it)));
       if (r.value.status) services.push(r.value.status);
-      health.push({ name: source.name, category, ok: true, count: r.value.items?.length ?? 0 });
+      health.push({ name: source.name, category, ok: true, count: r.value.items?.length ?? 0, ...(r.value.skipped ? { skipped: true } : {}), ...(source.type === 'm365' ? { private: true } : {}) });
     } else {
       const msg = r.reason?.name === 'TimeoutError' ? 'Timed out' : r.reason?.message ?? String(r.reason);
-      health.push({ name: source.name, category, ok: false, error: msg });
-      if (source.type === 'statuspage' || source.type === 'gcp') {
-        services.push({ name: source.name, url: source.url, indicator: 'unknown', description: `Couldn't check: ${msg}`, degraded: [] });
+      health.push({ name: source.name, category, ok: false, error: msg, ...(source.type === 'm365' ? { private: true } : {}) });
+      if (['statuspage', 'gcp', 'm365'].includes(source.type)) {
+        services.push({ name: source.name, url: source.url, indicator: 'unknown', description: `Couldn't check: ${msg}`, degraded: [], ...(source.type === 'm365' ? { private: true } : {}) });
       }
     }
   });

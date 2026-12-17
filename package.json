@@ -5,13 +5,13 @@
   "type": "module",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
-    "snapshot": "node src/cli.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "snapshot": "node --env-file-if-exists=.env src/cli.js",
     "test": "node --test test/*.test.js",
-    "teams": "node src/notify-teams.js"
+    "teams": "node --env-file-if-exists=.env src/notify-teams.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.9"
   },
   "dependencies": {
     "fast-xml-parser": "^4.5.0"

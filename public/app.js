@@ -149,7 +149,7 @@ function render() {
   const bad = snapshot.health.filter((h) => !h.ok);
   $('health-summary').textContent = `Sources: ${snapshot.health.length - bad.length} of ${snapshot.health.length} OK`;
   $('health').innerHTML = snapshot.health
-    .map((h) => `<li class="${h.ok ? '' : 'bad'}">${esc(h.name)} <span class="muted">(${esc(h.category)})</span>: ${h.ok ? `${h.count} items` : esc(h.error)}</li>`)
+    .map((h) => `<li class="${h.ok ? '' : 'bad'}">${esc(h.name)} <span class="muted">(${esc(h.category)})</span>: ${h.skipped ? 'not set up' : h.ok ? `${h.count} items` : esc(h.error)}</li>`)
     .join('');
   $('updated').textContent = `Updated ${ago(snapshot.generatedAt)} · ${new Date(snapshot.generatedAt).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })}`;
 }
