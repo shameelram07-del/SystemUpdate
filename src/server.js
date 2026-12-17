@@ -10,7 +10,7 @@ const HOST = process.env.HOST ?? '127.0.0.1';
 const REFRESH_MINUTES = Number(process.env.REFRESH_MINUTES ?? 10);
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 
 const cache = createCache({ refreshMs: REFRESH_MINUTES * 60_000 });
 

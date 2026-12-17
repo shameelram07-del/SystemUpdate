@@ -5,7 +5,54 @@ const HOT_TAGS = new Set(['ransomware', 'zero-day', 'actively-exploited', 'breac
 
 const TABS = ['hacked', 'down', 'new'];
 
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 let snapshot = null;
+
+/** Replays the staggered rise-in on the visible tab's items. */
+function reveal(tab) {
+  if (REDUCED_MOTION) return;
+  $(`list-${tab}`).querySelectorAll('li').forEach((li, i) => {
+    li.classList.remove('reveal');
+    li.style.setProperty('--i', Math.min(i, 12));
+    void li.offsetWidth; // restart the animation
+    li.classList.add('reveal');
+  });
+}
+
+function currentTab() {
+  return TABS.find((t) => !$(`tab-${t}`).hidden) ?? 'hacked';
+}
+
+/** Counts a stat up from its previous value. */
+function countTo(el, value) {
+  const from = Number(el.dataset.value ?? 0);
+  el.dataset.value = value;
+  if (REDUCED_MOTION || from === value) return void (el.textContent = value);
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / 700);
+    el.textContent = Math.round(from + (value - from) * (1 - (1 - t) ** 3));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function renderHero() {
+  const problems = snapshot.services.filter((s) => !['none', 'unknown'].includes(s.indicator)).length;
+  const exploited = snapshot.streams.hacked.filter((i) => i.tags?.includes('actively-exploited')).length;
+  const fresh = snapshot.streams.new.length;
+  const h = new Date().getHours();
+  const greeting = h < 12 ? 'Morning' : h < 18 ? 'Afternoon' : 'Evening';
+  $('headline').innerHTML = problems || exploited
+    ? `${greeting}. Here's what <em>broke</em>.`
+    : `${greeting}. All quiet, here's what's <em>new</em>.`;
+  countTo($('stat-down'), problems);
+  countTo($('stat-exploited'), exploited);
+  countTo($('stat-new'), fresh);
+  $('stat-down').parentElement.classList.toggle('alert', problems > 0);
+  $('stat-exploited').parentElement.classList.toggle('hot', exploited > 0);
+}
 
 function showTab(tab, { push = true } = {}) {
   if (!TABS.includes(tab)) tab = 'hacked';
@@ -13,6 +60,8 @@ function showTab(tab, { push = true } = {}) {
     $(`tab-${t}`).hidden = t !== tab;
     $(`nav-${t}`).setAttribute('aria-selected', String(t === tab));
   }
+  document.querySelector('.bottom-nav').style.setProperty('--tab-index', TABS.indexOf(tab));
+  reveal(tab);
   if (push && location.hash !== `#${tab}`) history.replaceState(null, '', `#${tab}`);
   window.scrollTo({ top: 0 });
 }
@@ -70,6 +119,7 @@ function render() {
   const terms = watchTerms();
   const watchOnly = $('watchOnly').checked;
 
+  renderHero();
   renderServices(snapshot.services);
 
   for (const key of ['hacked', 'down', 'new']) {
@@ -99,7 +149,7 @@ function render() {
   $('health').innerHTML = snapshot.health
     .map((h) => `<li class="${h.ok ? '' : 'bad'}">${esc(h.name)} <span class="muted">(${esc(h.category)})</span>: ${h.ok ? `${h.count} items` : esc(h.error)}</li>`)
     .join('');
-  $('updated').textContent = `Updated ${ago(snapshot.generatedAt)} · ${new Date(snapshot.generatedAt).toLocaleString()}`;
+  $('updated').textContent = `Updated ${ago(snapshot.generatedAt)} · ${new Date(snapshot.generatedAt).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })}`;
 }
 
 async function load(force = false) {
@@ -111,6 +161,7 @@ async function load(force = false) {
     if (!res.ok) throw new Error(`Server returned ${res.status}`);
     snapshot = await res.json();
     render();
+    reveal(currentTab());
   } catch (err) {
     $('updated').textContent = `Couldn't load data: ${err.message}`;
   } finally {
@@ -134,6 +185,19 @@ $('watchlist').addEventListener('input', () => {
 document.querySelectorAll('.bottom-nav [data-tab]').forEach((btn) => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1), { push: false }));
 showTab(location.hash.slice(1), { push: false });
+document.querySelectorAll('.stat[data-goto]').forEach((btn) => btn.addEventListener('click', () => {
+  showTab(btn.dataset.goto);
+  $(`tab-${btn.dataset.goto}`).scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
+}));
+// Flashlight border: track the cursor over each panel.
+document.querySelectorAll('.stream').forEach((panel) => {
+  panel.addEventListener('pointermove', (e) => {
+    const r = panel.getBoundingClientRect();
+    panel.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    panel.style.setProperty('--my', `${e.clientY - r.top}px`);
+  });
+  panel.addEventListener('pointerleave', () => panel.style.setProperty('--my', '-200px'));
+});
 $('search').addEventListener('input', render);
 $('watchOnly').addEventListener('change', render);
 $('refresh').addEventListener('click', () => load(true));

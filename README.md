@@ -33,7 +33,7 @@ npm run snapshot
 
 The bottom bar switches between three tabs: **Hacked**, **Down** and **New**. Each tab shows a count; the badge turns red when a tab has watchlist matches or, on **Down**, when a provider has a problem.
 
-- **Service status** (top of the **Down** tab): one light per provider (GitHub, Cloudflare, Google Cloud and others). Green means operational. Amber, orange and red mean a problem. A dashed grey outline means the status page couldn't be reached.
+- **Service status** (top of the **Down** tab): one light per provider (GitHub, Cloudflare, Google Cloud and others). A plain grey light means operational. Amber, orange and red mean a problem. A dashed grey outline means the status page couldn't be reached.
 - **Hacked:** breaches, ransomware and newly exploited CVEs from BleepingComputer, The Hacker News, Krebs on Security, SecurityWeek and the CISA KEV catalogue (last 14 days).
 - **Down:** open incidents from provider status pages (last 3 days).
 - **New:** the Hacker News front page, Ars Technica, The Verge and TechCrunch (last 3 days).

@@ -3,21 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0B0C">
   <title>SystemUpdate</title>
+  <link rel="preload" href="/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <div class="beam" aria-hidden="true"></div>
+
   <header class="top">
-    <div class="brand">
-      <h1>SystemUpdate</h1>
-      <p id="updated" class="muted">Loading…</p>
-    </div>
-    <button id="refresh" type="button">Refresh</button>
+    <span class="logo">System<b>Update</b></span>
+    <button id="refresh" type="button" class="btn-accent">Refresh</button>
   </header>
 
+  <section class="hero">
+    <p class="eyebrow" id="updated">Loading…</p>
+    <h1 id="headline">Here's what <em>changed</em>.</h1>
+    <div class="stats">
+      <button type="button" class="stat" data-goto="down"><span class="stat-n" id="stat-down">–</span><span class="stat-l">providers with problems</span></button>
+      <button type="button" class="stat" data-goto="hacked"><span class="stat-n" id="stat-exploited">–</span><span class="stat-l">actively exploited</span></button>
+      <button type="button" class="stat" data-goto="new"><span class="stat-n" id="stat-new">–</span><span class="stat-l">new stories</span></button>
+    </div>
+  </section>
+
   <div class="controls">
-    <input id="search" type="search" placeholder="Filter, e.g. Fortinet, CVE, AWS" aria-label="Filter items">
-    <label class="toggle"><input id="watchOnly" type="checkbox"> Watchlist only</label>
+    <input id="search" type="search" placeholder="Filter: Fortinet, CVE, AWS…" aria-label="Filter items">
+    <label class="toggle"><input id="watchOnly" type="checkbox"><span>Watchlist only</span></label>
   </div>
   <details class="watch">
     <summary>Your watchlist <span id="watch-preview" class="muted"></span></summary>
@@ -54,6 +66,7 @@
   </main>
 
   <nav class="bottom-nav" role="tablist" aria-label="Sections">
+    <span class="nav-pill" aria-hidden="true"></span>
     <button type="button" role="tab" id="nav-hacked" data-tab="hacked" aria-controls="tab-hacked" aria-selected="true">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="M12 8v5M12 16.5v.5"/></svg>
       <span>Hacked</span><b class="badge" id="badge-hacked"></b>
