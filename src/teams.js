@@ -101,7 +101,8 @@ export function toAdaptiveCard(snap, { title, link, dashboardUrl, watchlist = []
     });
   }
 
-  const m365 = snap.streams.down.filter((it) => it.tags?.includes('m365'));
+  // Incidents before advisories, newest first within each.
+  const m365 = snap.streams.down.filter((it) => it.tags?.includes('m365')).sort((a, b) => (b.severity === 'major') - (a.severity === 'major'));
   if (m365.length) {
     body.push({ type: 'TextBlock', text: `Microsoft 365 issues (${m365.length})`, weight: 'Bolder', spacing: 'Medium', wrap: true });
     body.push(...itemBlocks(m365.slice(0, PER_SECTION), now));
