@@ -8,7 +8,8 @@
     "start": "node --env-file-if-exists=.env src/server.js",
     "snapshot": "node --env-file-if-exists=.env src/cli.js",
     "test": "node --test test/*.test.js",
-    "teams": "node --env-file-if-exists=.env src/notify-teams.js"
+    "teams": "node --env-file-if-exists=.env src/notify-teams.js",
+    "build:static": "node src/build-static.js"
   },
   "engines": {
     "node": ">=22.9"

@@ -21,6 +21,19 @@ For a quick text briefing in the terminal instead:
 npm run snapshot
 ```
 
+## Website (GitHub Pages)
+
+The dashboard is also published as a website, refreshed every 30 minutes by `.github/workflows/pages.yml`:
+
+- Live dashboard: <https://shameelram07-del.github.io/SystemUpdate/>
+- Demo with sample data: <https://shameelram07-del.github.io/SystemUpdate/demo/>
+
+GitHub Actions runs the checks on a schedule and publishes the page with a saved `snapshot.json`; there's no server to run. **Reload** fetches the latest saved check. The site is public, so it only contains public news and status, never Microsoft 365 data. Each visitor's watchlist and theme stay in their own browser.
+
+To switch it on once: on GitHub, go to **Settings**, then **Pages**, and under **Build and deployment** set **Source** to **GitHub Actions**. Then go to **Actions**, **Dashboard site**, **Run workflow** (or wait for the next half-hourly run).
+
+To build the same site on your own computer: `npm run build:static`, then serve the `dist/` folder.
+
 ## Morning briefing at 6am
 
 `.github/workflows/morning-briefing.yml` runs the checks every day at about 6am New Zealand time on GitHub Actions. It posts the results as an issue labelled `briefing` and assigned to the repository owner, so it arrives as a GitHub notification by email or in the GitHub mobile app. Yesterday's briefing is closed automatically, so only today's stays open.

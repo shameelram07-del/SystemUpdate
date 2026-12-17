@@ -1,0 +1,49 @@
+name: Dashboard site
+
+# Builds the dashboard with fresh data and deploys it to GitHub Pages:
+#   https://<owner>.github.io/<repo>/        live dashboard (refreshed every 30 minutes)
+#   https://<owner>.github.io/<repo>/demo/   mock-up with sample data
+# The site is public, so it only ever contains public news and status (no Microsoft 365
+# tenant data); each person's watchlist and theme stay in their own browser.
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  push:
+    branches: [claude/festive-keller-8jzpzd]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --omit=dev
+      - run: node src/build-static.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

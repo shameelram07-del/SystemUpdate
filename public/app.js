@@ -4,6 +4,7 @@ const AUTO_RELOAD_MS = 5 * 60_000;
 const HOT_TAGS = new Set(['ransomware', 'zero-day', 'actively-exploited', 'breach']);
 
 const TABS = ['hacked', 'down', 'new'];
+const STATIC_SITE = document.documentElement.dataset.static === 'true';
 
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -155,7 +156,7 @@ function render() {
   $('health').innerHTML = snapshot.health
     .map((h) => `<li class="${h.ok ? '' : 'bad'}">${esc(h.name)} <span class="muted">(${esc(h.category)})</span>: ${h.skipped ? 'not set up' : h.ok ? `${h.count} items` : esc(h.error)}</li>`)
     .join('');
-  $('updated').textContent = `Updated ${ago(snapshot.generatedAt)} · ${new Date(snapshot.generatedAt).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })}`;
+  $('updated').textContent = `${STATIC_SITE ? 'Checked' : 'Updated'} ${ago(snapshot.generatedAt)} · ${new Date(snapshot.generatedAt).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })}`;
 }
 
 async function load(force = false) {
@@ -163,7 +164,11 @@ async function load(force = false) {
   btn.disabled = true;
   btn.textContent = 'Refreshing…';
   try {
-    const res = await fetch(force ? '/api/refresh' : '/api/snapshot', { method: force ? 'POST' : 'GET' });
+    // On the hosted site (GitHub Pages) there is no server: read the snapshot that the
+    // scheduled build saved next to the page. Locally, ask the server.
+    const res = STATIC_SITE
+      ? await fetch(`snapshot.json?t=${Date.now()}`, { cache: 'no-store' })
+      : await fetch(force ? 'api/refresh' : 'api/snapshot', { method: force ? 'POST' : 'GET' });
     if (!res.ok) throw new Error(`Server returned ${res.status}`);
     snapshot = await res.json();
     render();
@@ -172,7 +177,7 @@ async function load(force = false) {
     $('updated').textContent = `Couldn't load data: ${err.message}`;
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Refresh';
+    btn.textContent = STATIC_SITE ? 'Reload' : 'Refresh';
   }
 }
 

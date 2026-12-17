@@ -10,7 +10,7 @@ name: Morning briefing
 #                                Microsoft 365 service health via Graph (optional). Shown in Teams only,
 #                                never in the public issue.
 #   variable BRIEFING_WATCHLIST  e.g. "Fortinet, Citrix, Okta"; Teams card only, never the public issue (optional)
-#   variable DASHBOARD_URL       where you host the dashboard, for an "Open dashboard" button (optional)
+#   variable DASHBOARD_URL       dashboard address for the "Open dashboard" button (optional; defaults to the GitHub Pages site)
 #
 # GitHub cron is UTC only, so there are two schedules and the job keeps whichever one
 # lands at about 6am in Auckland that day: 16:55 UTC in daylight saving (NZDT, +13),
@@ -93,7 +93,7 @@ jobs:
         env:
           TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
           BRIEFING_WATCHLIST: ${{ vars.BRIEFING_WATCHLIST }}
-          DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}
+          DASHBOARD_URL: ${{ vars.DASHBOARD_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
           BRIEFING_LINK: ${{ steps.issue.outputs.url }}
         run: node src/notify-teams.js briefing/snapshot.json
 

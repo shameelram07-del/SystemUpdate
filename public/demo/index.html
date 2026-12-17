@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10261b">
+<script>
+  // Mock-up: storage may be blocked in the viewer, so fall back to memory.
+  (function () {
+    try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); }
+    catch (e) { var m = {}; Object.defineProperty(window, 'localStorage', { value: { getItem: function (k) { return k in m ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; } } }); }
+    var t = localStorage.getItem('systemupdate.theme');
+    document.documentElement.dataset.palette = t === 'navy' ? 'navy' : 'forest';
+    if (localStorage.getItem('systemupdate.watchlist') === null) localStorage.setItem('systemupdate.watchlist', 'NetHarbor, Kubernetes');
+  })();
+</script>
+  <title>SystemUpdate demo</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400..700&display=swap">
+  <style>
+/* SystemUpdate themes, each a 60/30/10 palette:
+   60% base surface, 30% type and lines, 10% one accent.
+   Red, orange and amber are kept only for real problems. */
+
+
+:root,
+[data-palette=forest] {
+  /* Forest green, sand beige, electric purple */
+  --bg: #10261b;
+  --surface: #163024;
+  --surface-2: #1c3a2c;
+  --text: #f1e8d6;
+  --accent: #9b4dff;
+  --accent-ink: #ffffff;
+  --accent-text: #c79bff;
+  --mist: #3f7a5a;
+  --critical: #ff5a5f;
+  --major: #ff8f4a;
+  --minor: #ffcb52;
+  --danger-text: #ff9a9d;
+  --shadow: rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+[data-palette=navy] {
+  /* Cream, navy, coral */
+  --bg: #f4efe6;
+  --surface: #fbf8f2;
+  --surface-2: #efe8db;
+  --text: #14213d;
+  --accent: #e8735a;
+  --accent-ink: #14213d;
+  --accent-text: #d4573c;
+  --mist: #3d5a9e;
+  --critical: #c62f3a;
+  --major: #c4560f;
+  --minor: #a87b00;
+  --danger-text: #b4232c;
+  --shadow: rgba(20, 33, 61, 0.18);
+  color-scheme: light;
+}
+:root {
+  --muted: color-mix(in srgb, var(--text) 64%, transparent);
+  --faint: color-mix(in srgb, var(--text) 44%, transparent);
+  --line: color-mix(in srgb, var(--text) 10%, transparent);
+  --line-strong: color-mix(in srgb, var(--text) 20%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --sans: 'Inter Tight', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0 auto;
+  max-width: 880px;
+  padding: 18px clamp(16px, 4vw, 32px) calc(110px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+.muted { color: var(--muted); }
+::selection { background: var(--accent); color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Soft mist of accent and secondary colour behind the hero */
+.beam {
+  position: fixed; inset: -20vh 0 auto; height: 80vh; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(45% 55% at 30% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(45% 60% at 75% 5%, color-mix(in srgb, var(--mist) 35%, transparent), transparent 70%);
+  animation: beam 9s ease-in-out infinite alternate;
+}
+@keyframes beam { from { opacity: 0.7; transform: scaleX(0.9); } to { opacity: 1; transform: scaleX(1.1); } }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.logo { font-weight: 600; letter-spacing: -0.02em; font-size: 16px; }
+.logo b { font-weight: 600; color: var(--muted); }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+.btn-accent {
+  background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px;
+  padding: 8px 16px; font-weight: 600; font-size: 14px;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.btn-accent:hover { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent); }
+.btn-accent:active { transform: scale(0.97); }
+.btn-accent:disabled { opacity: 0.6; cursor: progress; }
+
+/* Hero */
+.hero { padding: clamp(28px, 7vw, 56px) 0 8px; }
+.eyebrow { margin: 0 0 10px; font-size: 13px; color: var(--muted); letter-spacing: 0.01em; }
+.hero h1 {
+  margin: 0; font-weight: 600; letter-spacing: -0.035em; line-height: 1.02;
+  font-size: clamp(38px, 8vw, 68px);
+}
+.hero h1 em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--accent-text); letter-spacing: -0.01em; padding-right: 0.04em; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 26px; }
+.stat {
+  text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 14px 14px 12px; display: grid; gap: 2px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.stat:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+.stat-n { font-size: clamp(28px, 6vw, 40px); font-weight: 600; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat-l { font-size: 12.5px; color: var(--muted); }
+.stat.alert .stat-n { color: var(--critical); }
+.stat.hot .stat-n { color: var(--critical); }
+
+/* Controls */
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 22px; }
+input[type=search], input[type=text] {
+  font: inherit; font-size: 14px; color: var(--text); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px;
+  transition: border-color 0.2s ease;
+}
+input::placeholder { color: var(--faint); }
+input[type=search]:focus, input[type=text]:focus { outline: none; border-color: var(--accent); }
+#search { flex: 1 1 220px; }
+.toggle { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; cursor: pointer; }
+.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+.watch { margin-top: 12px; font-size: 13.5px; }
+.watch summary { cursor: pointer; font-weight: 600; color: var(--text); }
+.watch summary span { font-weight: 400; }
+.watch label { display: block; margin: 8px 0; }
+.watch input { width: 100%; }
+
+/* Streams */
+.stream {
+  --mx: 50%; --my: -200px;
+  position: relative; margin-top: 18px; padding: 18px 18px 8px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 20px; min-width: 0;
+}
+/* Flashlight: a soft accent glow follows the cursor across the panel border */
+.stream::before {
+  content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: radial-gradient(260px circle at var(--mx) var(--my), color-mix(in srgb, var(--accent) 70%, transparent), transparent 60%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.stream[hidden] { display: none; }
+.stream h2 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.03em; display: flex; align-items: baseline; gap: 10px; }
+.stream .sub { margin: 2px 0 14px; font-size: 13px; }
+.count { font-size: 13px; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+.services { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.svc {
+  display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-size: 13px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px 6px 10px;
+  transition: border-color 0.2s ease;
+}
+.svc:hover { border-color: var(--line-strong); }
+.svc .light { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.svc strong { font-weight: 600; white-space: nowrap; }
+.svc small { color: var(--muted); font-size: 12px; }
+.svc[data-ind=none] { color: var(--muted); }
+.svc[data-ind=none] strong { font-weight: 500; }
+.svc[data-ind=minor] .light, .svc[data-ind=maintenance] .light { background: var(--minor); box-shadow: 0 0 10px var(--minor); }
+.svc[data-ind=major] .light { background: var(--major); box-shadow: 0 0 10px var(--major); }
+.svc[data-ind=critical] .light { background: var(--critical); box-shadow: 0 0 10px var(--critical); animation: pulse 1.6s ease-in-out infinite; }
+.svc[data-ind=minor], .svc[data-ind=maintenance] { border-color: color-mix(in srgb, var(--minor) 55%, transparent); }
+.svc[data-ind=major] { border-color: color-mix(in srgb, var(--major) 60%, transparent); }
+.svc[data-ind=critical] { border-color: color-mix(in srgb, var(--critical) 75%, transparent); }
+.svc[data-ind=unknown] { border-style: dashed; opacity: 0.6; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+
+.items { list-style: none; margin: 0; padding: 0; }
+.item { border-top: 1px solid var(--line); padding: 14px 6px; transition: background 0.2s ease; }
+.item:hover { background: color-mix(in srgb, var(--text) 3%, transparent); }
+.item.watched { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); padding-left: 14px; border-radius: 0 12px 12px 0; border-top-color: transparent; margin: 1px 0; }
+.item a.title { font-weight: 600; font-size: 15.5px; letter-spacing: -0.01em; text-decoration: none; display: block; line-height: 1.35; }
+.item a.title:hover { color: var(--accent-text); }
+.item .meta { font-size: 12.5px; color: var(--faint); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.item .meta a { color: var(--muted); }
+.item p { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tag {
+  font-size: 11.5px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 8px;
+  color: var(--muted); background: none; transition: border-color 0.2s ease, color 0.2s ease;
+}
+.tag:hover { color: var(--text); border-color: var(--text); }
+.tag.hot { border-color: color-mix(in srgb, var(--critical) 60%, transparent); color: var(--danger-text); }
+.sev { font-weight: 600; text-transform: capitalize; }
+.sev.major, .sev.critical { color: var(--critical); }
+.sev.minor { color: var(--minor); }
+.empty { padding: 22px 6px; color: var(--muted); border-top: 1px solid var(--line); }
+
+/* Items rise in one after another when a tab opens */
+.reveal { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+footer { margin-top: 22px; font-size: 13px; color: var(--muted); }
+footer summary { cursor: pointer; }
+.health { columns: 2 220px; padding-left: 18px; }
+.health .bad { color: var(--danger-text); }
+
+/* Section navigation.
+   Phone (< 640px): bar docked to the bottom edge, icon over label, pill behind the icon.
+   Tablet (640-1099px): floating glass bar with a sliding pill.
+   Desktop (>= 1100px): sticky sidebar on the left with descriptions. */
+.bottom-nav {
+  position: fixed; z-index: 10;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+}
+.bottom-nav button {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 10px;
+  background: none; border: 0; color: var(--muted); font-weight: 600; text-align: left;
+  transition: color 0.3s ease;
+}
+.bottom-nav button:hover { color: var(--text); }
+.nav-icon { position: relative; display: grid; place-items: center; flex: none; }
+.nav-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nav-text { display: grid; min-width: 0; }
+.nav-label { font-size: 14px; letter-spacing: -0.01em; }
+.nav-sub { display: none; font-size: 12px; font-weight: 400; color: var(--muted); }
+.nav-pill { position: absolute; pointer-events: none; transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.nav-pill::before {
+  content: ''; position: absolute; border-radius: 999px; background: var(--accent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.bottom-nav .badge {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  font-size: 11px; line-height: 18px; font-weight: 700; text-align: center; font-style: normal;
+  color: var(--text); background: color-mix(in srgb, var(--text) 16%, transparent);
+}
+.bottom-nav .badge:empty { display: none; }
+.bottom-nav .badge.alert { background: var(--critical); color: #fff; }
+
+/* Phone */
+@media (max-width: 639px) {
+  body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .bottom-nav {
+    left: 0; right: 0; bottom: 0;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+  }
+  .bottom-nav button { flex-direction: column; justify-content: center; gap: 4px; min-height: 56px; padding: 0; text-align: center; }
+  .nav-icon { width: 64px; height: 32px; }
+  .nav-label { font-size: 12.5px; }
+  .bottom-nav button[aria-selected=true] { color: var(--text); }
+  .bottom-nav button[aria-selected=true] .nav-icon { color: var(--accent-ink); }
+  .bottom-nav .badge { position: absolute; top: -4px; left: calc(50% + 8px); }
+  .bottom-nav button[aria-selected=true] .badge:not(.alert) { background: var(--accent-ink); color: var(--accent); }
+  .nav-pill { top: 8px; left: 8px; width: calc((100% - 16px) / 3); height: 32px; transform: translateX(calc(var(--tab-index, 0) * 100%)); }
+  .nav-pill::before { left: 50%; width: 64px; height: 32px; margin-left: -32px; }
+}
+
+/* Tablet */
+@media (min-width: 640px) and (max-width: 1099px) {
+  .bottom-nav {
+    left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom));
+    width: min(480px, calc(100% - 32px)); padding: 6px;
+    border: 1px solid var(--line-strong); border-radius: 999px;
+    box-shadow: 0 20px 50px var(--shadow), inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent);
+  }
+  .bottom-nav button { justify-content: center; padding: 11px 8px; border-radius: 999px; }
+  .bottom-nav button[aria-selected=true] { color: var(--accent-ink); }
+  .bottom-nav button[aria-selected=true] .badge:not(.alert) { background: var(--accent-ink); color: var(--accent); }
+  .bottom-nav button { gap: 18px; }
+  .bottom-nav .badge { position: absolute; top: -8px; left: 14px; }
+  .nav-pill { top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 3); transform: translateX(calc(var(--tab-index, 0) * 100%)); }
+  .nav-pill::before { inset: 0; }
+}
+
+/* Desktop: sidebar */
+@media (min-width: 1100px) {
+  body { max-width: 1180px; padding-left: calc(260px + 40px); padding-bottom: 48px; }
+  .bottom-nav {
+    top: 152px; left: calc((100vw - min(1180px, 100vw)) / 2 + 24px); width: 260px;
+    grid-template-columns: 1fr; grid-auto-rows: 64px; gap: 6px; padding: 8px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 22px;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .bottom-nav button { padding: 0 14px; border-radius: 16px; }
+  .bottom-nav button:not([aria-selected=true]):hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+  .bottom-nav button[aria-selected=true], .bottom-nav button[aria-selected=true] .nav-sub { color: var(--accent-ink); }
+  .bottom-nav button[aria-selected=true] .nav-sub { opacity: 0.75; }
+  .nav-sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav-label { font-size: 15px; }
+  .nav-text { flex: 1; }
+  .bottom-nav .badge { order: 3; }
+  .nav-icon { width: 36px; height: 36px; border-radius: 12px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+  .bottom-nav button[aria-selected=true] .nav-icon { background: color-mix(in srgb, var(--accent-ink) 14%, transparent); }
+  .bottom-nav .badge { position: absolute; top: -5px; right: -7px; }
+  .bottom-nav button[aria-selected=true] .badge:not(.alert) { background: var(--accent-ink); color: var(--accent); }
+  .nav-pill { top: 8px; left: 8px; right: 8px; height: 64px; transform: translateY(calc(var(--tab-index, 0) * (64px + 6px))); }
+  .nav-pill::before { inset: 0; border-radius: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Theme switcher */
+.top-actions { display: flex; align-items: center; gap: 10px; }
+.themes { display: flex; gap: 6px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; }
+.swatch {
+  width: 24px; height: 24px; border-radius: 50%; border: 0; padding: 0;
+  outline: 2px solid transparent; outline-offset: 2px; transition: outline-color 0.2s ease;
+}
+.swatch[aria-pressed=true] { outline-color: var(--text); }
+.swatch[data-theme-pick=forest] { background: linear-gradient(135deg, #10261b 0 50%, #9b4dff 50%); box-shadow: inset 0 0 0 1px rgba(241, 232, 214, 0.25); }
+.swatch[data-theme-pick=navy] { background: linear-gradient(135deg, #f4efe6 0 50%, #e8735a 50%); box-shadow: inset 0 0 0 1px rgba(20, 33, 61, 0.25); }
+.tag[data-tag=nz] { border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+.group-h { border-top: 1px solid var(--line); padding: 18px 6px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+
+.sample { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.sample b { color: var(--accent-text); font-weight: 600; }
+.sample a { color: var(--accent-text); }
+</style>
+</head>
+<body>
+  <div class="beam" aria-hidden="true"></div>
+
+  <header class="top">
+    <span class="logo">System<b>Update</b></span>
+    <div class="top-actions">
+      <div class="themes" role="group" aria-label="Colour theme">
+        <button type="button" class="swatch" data-theme-pick="forest" aria-pressed="false" title="Forest, sand and purple"></button>
+        <button type="button" class="swatch" data-theme-pick="navy" aria-pressed="false" title="Navy, cream and coral"></button>
+      </div>
+      <button id="refresh" type="button" class="btn-accent">Refresh</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <p class="sample"><b>Demo.</b> Sample data: the headlines, incidents and numbers are made up, and links go nowhere. <a href="../">Open the live dashboard</a></p>
+    <p class="eyebrow" id="updated">Loading…</p>
+    <h1 id="headline">Here's what <em>changed</em>.</h1>
+    <div class="stats">
+      <button type="button" class="stat" data-goto="down"><span class="stat-n" id="stat-down">–</span><span class="stat-l">providers with problems</span></button>
+      <button type="button" class="stat" data-goto="hacked"><span class="stat-n" id="stat-exploited">–</span><span class="stat-l">actively exploited</span></button>
+      <button type="button" class="stat" data-goto="new"><span class="stat-n" id="stat-new">–</span><span class="stat-l">latest stories</span></button>
+    </div>
+  </section>
+
+  <div class="controls">
+    <input id="search" type="search" placeholder="Filter: Fortinet, CVE, AWS…" aria-label="Filter items">
+    <label class="toggle"><input id="watchOnly" type="checkbox"><span>Watchlist only</span></label>
+    <label class="toggle"><input id="nzOnly" type="checkbox"><span>NZ only</span></label>
+  </div>
+  <details class="watch">
+    <summary>Your watchlist <span id="watch-preview" class="muted"></span></summary>
+    <label for="watchlist" class="muted">Vendors and products you run, separated by commas. Matches are highlighted.</label>
+    <input id="watchlist" type="text" placeholder="Microsoft, Fortinet, Cisco, VMware, Citrix, Okta, AWS">
+  </details>
+
+  <main>
+    <section class="stream" id="tab-hacked" data-stream="hacked" role="tabpanel" aria-labelledby="nav-hacked">
+      <h2>Threats <span class="count" id="count-hacked"></span></h2>
+      <p class="muted sub">Breaches, ransomware and actively exploited vulnerabilities</p>
+      <ol class="items" id="list-hacked"></ol>
+    </section>
+
+    <section class="stream" id="tab-down" data-stream="down" role="tabpanel" aria-labelledby="nav-down" hidden>
+      <h2>Outages <span class="count" id="count-down"></span></h2>
+      <p class="muted sub">Provider status right now, then open incidents</p>
+      <div id="services" class="services"></div>
+      <ol class="items" id="list-down"></ol>
+    </section>
+
+    <section class="stream" id="tab-new" data-stream="new" role="tabpanel" aria-labelledby="nav-new" hidden>
+      <h2>Latest <span class="count" id="count-new"></span></h2>
+      <p class="muted sub">Launches, releases and what people are talking about</p>
+      <ol class="items" id="list-new"></ol>
+    </section>
+
+    <footer>
+      <details>
+        <summary id="health-summary">Sources</summary>
+        <ul id="health" class="health"></ul>
+      </details>
+    </footer>
+  </main>
+
+  <nav class="bottom-nav" role="tablist" aria-label="Sections">
+    <span class="nav-pill" aria-hidden="true"></span>
+    <button type="button" role="tab" id="nav-hacked" data-tab="hacked" aria-controls="tab-hacked" aria-selected="true">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="M12 8v5M12 16.5v.5"/></svg><b class="badge" id="badge-hacked"></b></span>
+      <span class="nav-text"><span class="nav-label">Threats</span><span class="nav-sub">Breaches and exploited flaws</span></span>
+    </button>
+    <button type="button" role="tab" id="nav-down" data-tab="down" aria-controls="tab-down" aria-selected="false">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><b class="badge" id="badge-down"></b></span>
+      <span class="nav-text"><span class="nav-label">Outages</span><span class="nav-sub">Provider status and incidents</span></span>
+    </button>
+    <button type="button" role="tab" id="nav-new" data-tab="new" aria-controls="tab-new" aria-selected="false">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="2.5"/></svg><b class="badge" id="badge-new"></b></span>
+      <span class="nav-text"><span class="nav-label">Latest</span><span class="nav-sub">Launches and tech news</span></span>
+    </button>
+  </nav>
+
+<script>
+  // Mock-up: serve a saved sample snapshot instead of the live server, with its times moved to "now".
+  (function () {
+    var SNAP = {"generatedAt":"2026-12-17T21:56:51.841Z","services":[{"name":"GitHub","url":"https://www.githubstatus.com","indicator":"major","description":"Partial System Outage","degraded":[{"name":"Actions","status":"major_outage"}]},{"name":"Atlassian","url":"https://status.atlassian.com","indicator":"minor","description":"Minor Service Outage","degraded":[{"name":"Jira","status":"degraded_performance"}]},{"name":"Cloudflare","url":"https://www.cloudflarestatus.com","indicator":"none","description":"All Systems Operational","degraded":[]},{"name":"Datadog","url":"https://status.datadoghq.com","indicator":"none","description":"All Systems Operational","degraded":[]},{"name":"DigitalOcean","url":"https://status.digitalocean.com","indicator":"none","description":"All Systems Operational","degraded":[]},{"name":"Discord","url":"https://discordstatus.com","indicator":"none","description":"All Systems Operational","degraded":[]},{"name":"Dropbox","url":"https://status.dropbox.com","indicator":"none","description":"All Systems Operational","degraded":[]},{"name":"Google Cloud","url":"https://status.cloud.google.com/","indicator":"none","description":"All Systems Operational","degraded":[]},{"name":"npm","url":"https://status.npmjs.org","indicator":"none","description":"All Systems Operational","degraded":[]},{"name":"Zoom","url":"https://status.zoom.us","indicator":"none","description":"All Systems Operational","degraded":[]}],"streams":{"hacked":[{"source":"BleepingComputer","id":"https://example.com/sample/harbourline","title":"Ransomware gang claims attack on Harbourline Health, leaks patient data sample","summary":"The group says it stole 1.2 TB after breaching a VPN appliance. The provider says clinics are running on paper while systems are restored.","link":"https://example.com/sample/harbourline","published":"2026-12-17T21:31:51.841Z","category":"hacked","tags":["ransomware"]},{"source":"BleepingComputer","id":"https://example.com/sample/slack-outage","title":"Slack is down for some users across APAC","summary":"Some workspaces saw errors for about 40 minutes before service recovered.","link":"https://example.com/sample/slack-outage","published":"2026-12-17T20:21:51.841Z","category":"hacked","tags":["outage"]},{"source":"The Hacker News","id":"https://example.com/sample/phishkit","title":"New phishing kit bypasses MFA by proxying Microsoft 365 sign-in pages","summary":"The kit steals session cookies in real time. Conditional access with device compliance blocks it.","link":"https://example.com/sample/phishkit","published":"2026-12-17T18:56:51.841Z","category":"hacked","tags":[]},{"source":"BleepingComputer","id":"https://example.com/sample/edgegate","title":"NetHarbor patches EdgeGate VPN flaw exploited in the wild","summary":"CVE-2026-31337 lets unauthenticated attackers run code on the appliance. Patch now or disable the web portal.","link":"https://example.com/sample/edgegate","published":"2026-12-17T16:56:51.841Z","category":"hacked","tags":["actively-exploited","vulnerability"]},{"source":"NCSC NZ","id":"https://example.com/sample/ncsc-edgegate","title":"Advisory: active exploitation of EdgeGate VPN appliances in New Zealand","summary":"NCSC has seen compromise of unpatched devices in NZ organisations. Patch, then check for the listed indicators.","link":"https://example.com/sample/ncsc-edgegate","published":"2026-12-17T14:56:51.841Z","tags":["nz","vulnerability"],"category":"hacked"},{"source":"CISA Known Exploited Vulns","id":"https://example.com/sample/kev-31337","title":"CVE-2026-31337: NetHarbor EdgeGate – Remote Code Execution","summary":"Unauthenticated RCE in the SSL VPN web portal. Used in ransomware campaigns. CISA due date: 2027-01-07.","link":"https://example.com/sample/kev-31337","published":"2026-12-17T11:56:51.841Z","tags":["actively-exploited","ransomware","vulnerability"],"category":"hacked"},{"source":"The Hacker News","id":"https://example.com/sample/corvex","title":"Corvex fixes critical auth bypass in Fleetline device manager","summary":"Attackers could enrol rogue devices without credentials.","link":"https://example.com/sample/corvex","published":"2026-12-17T11:16:51.841Z","category":"hacked","tags":[]},{"source":"SecurityWeek","id":"https://example.com/sample/ingress","title":"Kubernetes ingress controller flaw allows config injection","summary":"Clusters using the default ingress annotations are affected; upgrade to the patched release.","link":"https://example.com/sample/ingress","published":"2026-12-17T06:56:51.841Z","category":"hacked","tags":["vulnerability","cloud","release"]},{"source":"SecurityBrief NZ","id":"https://example.com/sample/kowhai","title":"Kōwhai Credit Union confirms data breach after supplier compromise","summary":"Member names and contact details were accessed through a third-party mailing platform.","link":"https://example.com/sample/kowhai","published":"2026-12-17T00:16:51.841Z","tags":["nz","breach"],"category":"hacked"},{"source":"Krebs on Security","id":"https://example.com/sample/helpdesk","title":"Inside a help-desk social engineering crew targeting IT admins","summary":"Calls impersonate staff locked out of MFA and ask for resets.","link":"https://example.com/sample/helpdesk","published":"2026-12-16T20:56:51.841Z","category":"hacked","tags":[]},{"source":"CISA Known Exploited Vulns","id":"https://example.com/sample/kev-29001","title":"CVE-2026-29001: Tidewell FileBridge – SQL Injection","summary":"Lets remote attackers read stored files. CISA due date: 2027-01-05.","link":"https://example.com/sample/kev-29001","published":"2026-12-16T12:36:51.841Z","tags":["actively-exploited","vulnerability"],"category":"hacked"}],"down":[{"id":"gh1","source":"GitHub","title":"Disruption with GitHub Actions","link":"https://www.githubstatus.com","summary":"Jobs are queuing for longer than normal. We are investigating.","published":"2026-12-17T21:21:51.841Z","severity":"major","state":"investigating","category":"down","tags":["outage"]},{"source":"The Verge","id":"news-https://example.com/sample/m365-outage","title":"Microsoft 365 outage blocks access to Outlook and Teams for some users","summary":"Users across Asia-Pacific reported sign-in failures; Microsoft says a configuration change is being rolled back.","link":"https://example.com/sample/m365-outage","published":"2026-12-17T21:16:51.841Z","fromNews":true,"tags":["in-the-news","outage"],"category":"down"},{"id":"at1","source":"Atlassian","title":"Jira Cloud: slow page loads in the Australia region","link":"https://status.atlassian.com","summary":"A fix is being deployed.","published":"2026-12-17T20:46:51.841Z","severity":"minor","state":"identified","category":"down","tags":[]},{"source":"BleepingComputer","id":"news-https://example.com/sample/slack-outage","title":"Slack is down for some users across APAC","summary":"Some workspaces saw errors for about 40 minutes before service recovered.","link":"https://example.com/sample/slack-outage","published":"2026-12-17T20:21:51.841Z","fromNews":true,"tags":["in-the-news","outage"],"category":"down"}],"new":[{"source":"The Verge","id":"https://example.com/sample/m365-outage","title":"Microsoft 365 outage blocks access to Outlook and Teams for some users","summary":"Users across Asia-Pacific reported sign-in failures; Microsoft says a configuration change is being rolled back.","link":"https://example.com/sample/m365-outage","published":"2026-12-17T21:16:51.841Z","category":"new","tags":["outage"]},{"source":"Hacker News","id":"https://example.com/sample/hn-logs","title":"Show HN: A single binary that replaces our whole log pipeline","summary":"412 points · 167 comments","link":"https://example.com/sample/hn-logs","published":"2026-12-17T20:56:51.841Z","discussion":"https://example.com/sample/hn-logs-d","category":"new","tags":[]},{"source":"Ars Technica","id":"https://example.com/sample/cpu","title":"Chipmaker unveils low-power server CPU aimed at edge racks","summary":"Shipping next quarter with 96 efficiency cores.","link":"https://example.com/sample/cpu","published":"2026-12-17T18:36:51.841Z","category":"new","tags":["release"]},{"source":"Hacker News","id":"https://example.com/sample/hn-pg","title":"Postgres 19 beta: what is new for operators","summary":"288 points · 94 comments","link":"https://example.com/sample/hn-pg","published":"2026-12-17T17:56:51.841Z","discussion":"https://example.com/sample/hn-pg-d","category":"new","tags":[]},{"source":"RNZ Technology","id":"https://example.com/sample/rnz-dc","title":"New Auckland data centre approved, due to open in 2028","summary":"The site will run on renewable power and add capacity for government cloud workloads.","link":"https://example.com/sample/rnz-dc","published":"2026-12-17T16:06:51.841Z","tags":["nz"],"category":"new"},{"source":"The Verge","id":"https://example.com/sample/hotpatch","title":"Windows 11 update adds hotpatching for more business PCs","summary":"Security fixes install without a restart on eligible devices.","link":"https://example.com/sample/hotpatch","published":"2026-12-17T13:36:51.841Z","category":"new","tags":[]},{"source":"IT Brief NZ","id":"https://example.com/sample/itbrief","title":"NZ public sector cloud spending up 18% year on year","summary":"Agencies cite security and resilience as the main drivers.","link":"https://example.com/sample/itbrief","published":"2026-12-17T10:16:51.841Z","tags":["nz"],"category":"new"},{"source":"TechCrunch","id":"https://example.com/sample/status-oss","title":"Startup launches open-source alternative to paid status-page tools","summary":"Self-hosted, with Slack and Teams alerts.","link":"https://example.com/sample/status-oss","published":"2026-12-17T08:36:51.841Z","category":"new","tags":["release"]}]},"health":[{"name":"BleepingComputer","category":"hacked","ok":true,"count":3},{"name":"The Hacker News","category":"hacked","ok":true,"count":2},{"name":"Krebs on Security","category":"hacked","ok":true,"count":1},{"name":"SecurityWeek","category":"hacked","ok":true,"count":1},{"name":"NCSC NZ","category":"hacked","ok":true,"count":1},{"name":"SecurityBrief NZ","category":"hacked","ok":true,"count":1},{"name":"CISA Known Exploited Vulns","category":"hacked","ok":true,"count":2},{"name":"Microsoft 365","category":"down","ok":true,"count":0,"skipped":true,"private":true},{"name":"GitHub","category":"down","ok":true,"count":1},{"name":"Cloudflare","category":"down","ok":true,"count":0},{"name":"Atlassian","category":"down","ok":true,"count":1},{"name":"Discord","category":"down","ok":true,"count":0},{"name":"DigitalOcean","category":"down","ok":true,"count":0},{"name":"npm","category":"down","ok":true,"count":0},{"name":"Zoom","category":"down","ok":true,"count":0},{"name":"Dropbox","category":"down","ok":true,"count":0},{"name":"Datadog","category":"down","ok":true,"count":0},{"name":"Google Cloud","category":"down","ok":true,"count":0},{"name":"AWS","category":"down","ok":true,"count":0},{"name":"Azure","category":"down","ok":true,"count":0},{"name":"Hacker News","category":"new","ok":true,"count":2},{"name":"Ars Technica","category":"new","ok":true,"count":1},{"name":"The Verge","category":"new","ok":true,"count":2},{"name":"TechCrunch","category":"new","ok":true,"count":1},{"name":"RNZ Technology","category":"new","ok":true,"count":1},{"name":"IT Brief NZ","category":"new","ok":true,"count":1}]};
+    var shift = Date.now() - Date.parse(SNAP.generatedAt);
+    var move = function (iso) { return iso ? new Date(Date.parse(iso) + shift).toISOString() : iso; };
+    function fresh() {
+      var s = JSON.parse(JSON.stringify(SNAP));
+      s.generatedAt = new Date().toISOString();
+      Object.keys(s.streams).forEach(function (k) { s.streams[k].forEach(function (i) { i.published = move(i.published); }); });
+      return s;
+    }
+    window.fetch = function (url) {
+      return new Promise(function (resolve) {
+        setTimeout(function () { resolve(new Response(JSON.stringify(fresh()), { status: 200, headers: { 'Content-Type': 'application/json' } })); }, /refresh/.test(url) ? 700 : 150);
+      });
+    };
+  })();
+</script>
+  <script type="module">
+const $ = (id) => document.getElementById(id);
+const WATCH_KEY = 'systemupdate.watchlist';
+const AUTO_RELOAD_MS = 5 * 60_000;
+const HOT_TAGS = new Set(['ransomware', 'zero-day', 'actively-exploited', 'breach']);
+
+const TABS = ['hacked', 'down', 'new'];
+const STATIC_SITE = document.documentElement.dataset.static === 'true';
+
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let snapshot = null;
+
+/** Replays the staggered rise-in on the visible tab's items. */
+function reveal(tab) {
+  if (REDUCED_MOTION) return;
+  $(`list-${tab}`).querySelectorAll('li').forEach((li, i) => {
+    li.classList.remove('reveal');
+    li.style.setProperty('--i', Math.min(i, 12));
+    void li.offsetWidth; // restart the animation
+    li.classList.add('reveal');
+  });
+}
+
+function currentTab() {
+  return TABS.find((t) => !$(`tab-${t}`).hidden) ?? 'hacked';
+}
+
+/** Counts a stat up from its previous value. */
+function countTo(el, value) {
+  const from = Number(el.dataset.value ?? 0);
+  el.dataset.value = value;
+  if (REDUCED_MOTION || from === value) return void (el.textContent = value);
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / 700);
+    el.textContent = Math.round(from + (value - from) * (1 - (1 - t) ** 3));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function renderHero() {
+  const problems = snapshot.services.filter((s) => !['none', 'unknown'].includes(s.indicator)).length;
+  const exploited = snapshot.streams.hacked.filter((i) => i.tags?.includes('actively-exploited')).length;
+  const fresh = snapshot.streams.new.length;
+  const h = new Date().getHours();
+  const greeting = h < 12 ? 'Morning' : h < 18 ? 'Afternoon' : 'Evening';
+  $('headline').innerHTML = problems || exploited
+    ? `${greeting}. Here's what <em>broke</em>.`
+    : `${greeting}. All quiet, here's what's <em>new</em>.`;
+  countTo($('stat-down'), problems);
+  countTo($('stat-exploited'), exploited);
+  countTo($('stat-new'), fresh);
+  $('stat-down').parentElement.classList.toggle('alert', problems > 0);
+  $('stat-exploited').parentElement.classList.toggle('hot', exploited > 0);
+}
+
+function showTab(tab, { push = true } = {}) {
+  if (!TABS.includes(tab)) tab = 'hacked';
+  for (const t of TABS) {
+    $(`tab-${t}`).hidden = t !== tab;
+    $(`nav-${t}`).setAttribute('aria-selected', String(t === tab));
+  }
+  document.querySelector('.bottom-nav').style.setProperty('--tab-index', TABS.indexOf(tab));
+  reveal(tab);
+  if (push && location.hash !== `#${tab}`) history.replaceState(null, '', `#${tab}`);
+  window.scrollTo({ top: 0 });
+}
+
+const esc = (s) =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+function ago(iso) {
+  if (!iso) return '';
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m}m ago`;
+  if (m < 1440) return `${Math.round(m / 60)}h ago`;
+  return `${Math.round(m / 1440)}d ago`;
+}
+
+function watchTerms() {
+  return $('watchlist').value.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+}
+
+function matches(item, terms) {
+  const hay = `${item.title} ${item.summary ?? ''} ${item.source} ${(item.tags ?? []).join(' ')}`.toLowerCase();
+  return terms.some((t) => hay.includes(t));
+}
+
+function renderServices(services) {
+  $('services').innerHTML = services
+    .map((s) => {
+      const detail = s.degraded?.length ? `: ${s.degraded.map((d) => d.name).join(', ')}` : '';
+      return `<a class="svc" data-ind="${esc(s.indicator)}" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.description + detail)}">
+        <span class="light"></span><strong>${esc(s.name)}</strong>${s.indicator === 'none' ? '' : `<small>${esc(s.description)}</small>`}
+      </a>`;
+    })
+    .join('');
+}
+
+function renderItem(it, watched) {
+  const tags = (it.tags ?? [])
+    .filter((t) => t !== 'in-the-news') // already shown by the group heading
+    .map((t) => `<button type="button" class="tag${HOT_TAGS.has(t) ? ' hot' : ''}" data-tag="${esc(t)}">${t === 'nz' ? 'NZ' : esc(t)}</button>`)
+    .join('');
+  const sev = it.severity ? `<span class="sev ${esc(it.severity)}">${esc(it.severity)}</span>` : '';
+  const state = it.state ? `<span>${esc(it.state)}</span>` : '';
+  const disc = it.discussion ? `<a href="${esc(it.discussion)}" target="_blank" rel="noopener">discussion</a>` : '';
+  return `<li class="item${watched ? ' watched' : ''}">
+    <a class="title" href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.title)}</a>
+    <div class="meta"><span>${esc(it.source)}</span><span title="${esc(it.published ?? '')}">${ago(it.published)}</span>${sev}${state}${disc}</div>
+    ${it.summary ? `<p>${esc(it.summary)}</p>` : ''}
+    ${tags ? `<div class="tags">${tags}</div>` : ''}
+  </li>`;
+}
+
+function render() {
+  if (!snapshot) return;
+  const q = $('search').value.trim().toLowerCase();
+  const terms = watchTerms();
+  const watchOnly = $('watchOnly').checked;
+  const nzOnly = $('nzOnly').checked;
+
+  renderHero();
+  renderServices(snapshot.services);
+
+  for (const key of ['hacked', 'down', 'new']) {
+    let items = snapshot.streams[key];
+    if (q) items = items.filter((it) => matches(it, [q]));
+    if (watchOnly) items = terms.length ? items.filter((it) => matches(it, terms)) : [];
+    if (nzOnly) items = items.filter((it) => it.tags?.includes('nz'));
+    $(`count-${key}`).textContent = items.length;
+    const watchedHits = terms.length ? items.filter((it) => matches(it, terms)).length : 0;
+    const badge = $(`badge-${key}`);
+    if (key === 'down') {
+      const problems = snapshot.services.filter((s) => !['none', 'unknown'].includes(s.indicator)).length;
+      badge.textContent = problems || '';
+      badge.className = `badge${problems ? ' alert' : ''}`;
+      badge.title = problems ? `${problems} provider(s) with problems` : '';
+    } else {
+      badge.textContent = items.length || '';
+      badge.className = `badge${watchedHits ? ' alert' : ''}`;
+      badge.title = watchedHits ? `${watchedHits} match your watchlist` : '';
+    }
+    const html = (list) => list.map((it) => renderItem(it, terms.length && matches(it, terms))).join('');
+    const news = key === 'down' ? items.filter((it) => it.fromNews) : [];
+    const own = key === 'down' ? items.filter((it) => !it.fromNews) : items;
+    $(`list-${key}`).innerHTML = items.length
+      ? html(own) + (news.length ? `<li class="group-h">Reported in the news</li>${html(news)}` : '')
+      : `<li class="empty">${key === 'down' && !q && !watchOnly && !nzOnly ? 'No open incidents on monitored status pages.' : 'Nothing matches.'}</li>`;
+  }
+
+  const bad = snapshot.health.filter((h) => !h.ok);
+  $('health-summary').textContent = `Sources: ${snapshot.health.length - bad.length} of ${snapshot.health.length} OK`;
+  $('health').innerHTML = snapshot.health
+    .map((h) => `<li class="${h.ok ? '' : 'bad'}">${esc(h.name)} <span class="muted">(${esc(h.category)})</span>: ${h.skipped ? 'not set up' : h.ok ? `${h.count} items` : esc(h.error)}</li>`)
+    .join('');
+  $('updated').textContent = `${STATIC_SITE ? 'Checked' : 'Updated'} ${ago(snapshot.generatedAt)} · ${new Date(snapshot.generatedAt).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })}`;
+}
+
+async function load(force = false) {
+  const btn = $('refresh');
+  btn.disabled = true;
+  btn.textContent = 'Refreshing…';
+  try {
+    // On the hosted site (GitHub Pages) there is no server: read the snapshot that the
+    // scheduled build saved next to the page. Locally, ask the server.
+    const res = STATIC_SITE
+      ? await fetch(`snapshot.json?t=${Date.now()}`, { cache: 'no-store' })
+      : await fetch(force ? 'api/refresh' : 'api/snapshot', { method: force ? 'POST' : 'GET' });
+    if (!res.ok) throw new Error(`Server returned ${res.status}`);
+    snapshot = await res.json();
+    render();
+    reveal(currentTab());
+  } catch (err) {
+    $('updated').textContent = `Couldn't load data: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = STATIC_SITE ? 'Reload' : 'Refresh';
+  }
+}
+
+function updateWatchPreview() {
+  const terms = watchTerms();
+  $('watch-preview').textContent = terms.length ? `(${terms.join(', ')})` : '(empty: add the vendors you run)';
+}
+
+$('watchlist').value = localStorage.getItem(WATCH_KEY) ?? '';
+updateWatchPreview();
+$('watchlist').addEventListener('input', () => {
+  localStorage.setItem(WATCH_KEY, $('watchlist').value);
+  updateWatchPreview();
+  render();
+});
+document.querySelectorAll('.bottom-nav [data-tab]').forEach((btn) => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1), { push: false }));
+showTab(location.hash.slice(1), { push: false });
+document.querySelectorAll('.stat[data-goto]').forEach((btn) => btn.addEventListener('click', () => {
+  showTab(btn.dataset.goto);
+  $(`tab-${btn.dataset.goto}`).scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
+}));
+// Flashlight border: track the cursor over each panel.
+document.querySelectorAll('.stream').forEach((panel) => {
+  panel.addEventListener('pointermove', (e) => {
+    const r = panel.getBoundingClientRect();
+    panel.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    panel.style.setProperty('--my', `${e.clientY - r.top}px`);
+  });
+  panel.addEventListener('pointerleave', () => panel.style.setProperty('--my', '-200px'));
+});
+// Colour themes
+const THEME_KEY = 'systemupdate.theme';
+const THEME_COLOURS = { forest: '#10261b', navy: '#f4efe6' };
+function applyTheme(theme) {
+  if (!THEME_COLOURS[theme]) theme = 'forest';
+  document.documentElement.dataset.palette = theme;
+  document.querySelector('meta[name=theme-color]').content = THEME_COLOURS[theme];
+  document.querySelectorAll('[data-theme-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themePick === theme)));
+  localStorage.setItem(THEME_KEY, theme);
+}
+applyTheme(localStorage.getItem(THEME_KEY));
+document.querySelectorAll('[data-theme-pick]').forEach((b) => b.addEventListener('click', () => applyTheme(b.dataset.themePick)));
+$('search').addEventListener('input', render);
+$('watchOnly').addEventListener('change', render);
+$('nzOnly').addEventListener('change', render);
+$('refresh').addEventListener('click', () => load(true));
+document.addEventListener('click', (e) => {
+  const tag = e.target.closest('.tag');
+  if (tag) {
+    $('search').value = tag.dataset.tag;
+    render();
+  }
+});
+
+load();
+setInterval(() => load(), AUTO_RELOAD_MS);
+setInterval(render, 60_000); // keep "x minutes ago" fresh
+
+  </script>
+</body>
+</html>
