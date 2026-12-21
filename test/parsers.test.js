@@ -293,4 +293,13 @@ test('briefings are named by the New Zealand time they run', async () => {
   assert.equal(briefingName('2026-12-17T05:10:00Z'), 'Evening');
   // NZST (+12) in July.
   assert.equal(briefingName('2026-07-01T18:00:00Z'), 'Morning');
+  // A scheduled run started hours late keeps the name of the briefing it was scheduled as.
+  assert.equal(briefingName('2026-12-21T12:29:00Z', 'Pacific/Auckland', 'Evening'), 'Evening');
+  assert.equal(briefingName('2026-12-21T12:29:00Z', 'Pacific/Auckland', ''), 'Morning');
+  // ...and the day it was scheduled for (1:29am Tue 22 Dec belongs to Monday evening).
+  const { briefingDay } = await import('../src/briefing.js');
+  const day = (d) => new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', day: 'numeric' }).format(d);
+  assert.equal(day(briefingDay('2026-12-21T12:29:00Z', 'Pacific/Auckland', 'Evening')), '21');
+  assert.equal(day(briefingDay('2026-12-21T05:10:00Z', 'Pacific/Auckland', 'Evening')), '21');
+  assert.equal(day(briefingDay('2026-12-20T20:22:00Z', 'Pacific/Auckland', 'Morning')), '21');
 });

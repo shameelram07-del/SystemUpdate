@@ -6,7 +6,7 @@
 import { readFile } from 'node:fs/promises';
 import { buildSnapshot, loadSources } from './aggregator.js';
 import { toAdaptiveCard, toTeamsMessage, postToTeams, parseWatchlist } from './teams.js';
-import { briefingName } from './briefing.js';
+import { briefingName, briefingDay } from './briefing.js';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -14,7 +14,7 @@ const file = args.find((a) => !a.startsWith('--'));
 
 const snap = file ? JSON.parse(await readFile(file, 'utf8')) : await buildSnapshot(await loadSources());
 const tz = process.env.BRIEFING_TZ ?? 'Pacific/Auckland';
-const date = new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(snap.generatedAt));
+const date = new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(briefingDay(snap.generatedAt, tz));
 
 const card = toAdaptiveCard(snap, {
   title: `${briefingName(snap.generatedAt, tz)} briefing · ${date}`,

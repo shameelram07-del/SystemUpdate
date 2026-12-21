@@ -12,16 +12,20 @@ name: Briefing (6am, 12pm, 6pm)
 #   variable BRIEFING_WATCHLIST  e.g. "Fortinet, Citrix, Okta"; Teams card only, never the public issue (optional)
 #   variable DASHBOARD_URL       dashboard address for the "Open dashboard" button (optional; defaults to the GitHub Pages site)
 #
-# GitHub cron is UTC only, so there are two schedules and the job keeps whichever one
-# matches Auckland's clock that day: 16:55, 22:55 and 04:55 UTC in daylight saving
-# (NZDT, +13), 17:55, 23:55 and 05:55 UTC otherwise (NZST, +12). Each run starts at :55
-# because GitHub often starts scheduled jobs a few minutes late. The title says Morning,
-# Midday or Evening by the local time it runs.
+# GitHub cron is UTC only, so each briefing has two schedules and the job keeps whichever
+# one matches Auckland's clock that day: NZDT (+13) uses 16:55, 22:55 and 04:55 UTC; NZST
+# (+12) uses 17:55, 23:55 and 05:55 UTC. Each schedule is its own line so the run knows
+# which briefing it is (Morning, Midday or Evening) even when GitHub starts it hours late,
+# which it often does on busy days.
 
 on:
   schedule:
-    - cron: '55 4,16,22 * * *'
-    - cron: '55 5,17,23 * * *'
+    - cron: '55 16 * * *'   # 6am NZDT
+    - cron: '55 22 * * *'   # 12pm NZDT
+    - cron: '55 4 * * *'    # 6pm NZDT
+    - cron: '55 17 * * *'   # 6am NZST
+    - cron: '55 23 * * *'   # 12pm NZST
+    - cron: '55 5 * * *'    # 6pm NZST
   workflow_dispatch: {}
 
 permissions:
@@ -46,10 +50,19 @@ jobs:
           SCHEDULE: ${{ github.event.schedule }}
         run: |
           offset=$(TZ="$BRIEFING_TZ" date +%z)
+          case "$SCHEDULE" in
+            '55 16 * * *') want=+1300 slot=Morning ;;
+            '55 22 * * *') want=+1300 slot=Midday ;;
+            '55 4 * * *')  want=+1300 slot=Evening ;;
+            '55 17 * * *') want=+1200 slot=Morning ;;
+            '55 23 * * *') want=+1200 slot=Midday ;;
+            '55 5 * * *')  want=+1200 slot=Evening ;;
+            *) want=$offset slot= ;;   # run by hand: named by the local time
+          esac
           run=true
-          if [ "$SCHEDULE" = '55 4,16,22 * * *' ] && [ "$offset" != '+1300' ]; then run=false; fi
-          if [ "$SCHEDULE" = '55 5,17,23 * * *' ] && [ "$offset" != '+1200' ]; then run=false; fi
-          echo "Local offset $offset, schedule '${SCHEDULE:-manual}', run=$run"
+          [ "$offset" = "$want" ] || run=false
+          echo "Local offset $offset, schedule '${SCHEDULE:-manual}', briefing '${slot:-by time}', run=$run"
+          echo "slot=$slot" >> "$GITHUB_OUTPUT"
           echo "run=$run" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
@@ -67,6 +80,7 @@ jobs:
           M365_TENANT_ID: ${{ secrets.M365_TENANT_ID }}
           M365_CLIENT_ID: ${{ secrets.M365_CLIENT_ID }}
           M365_CLIENT_SECRET: ${{ secrets.M365_CLIENT_SECRET }}
+          BRIEFING_SLOT: ${{ steps.gate.outputs.slot }}
         run: |
           npm ci --omit=dev
           node src/cli.js --issue briefing
@@ -93,6 +107,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         env:
           TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          BRIEFING_SLOT: ${{ steps.gate.outputs.slot }}
           BRIEFING_WATCHLIST: ${{ vars.BRIEFING_WATCHLIST }}
           DASHBOARD_URL: ${{ vars.DASHBOARD_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
           BRIEFING_LINK: ${{ steps.issue.outputs.url }}

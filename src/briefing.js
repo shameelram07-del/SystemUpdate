@@ -88,8 +88,18 @@ export function headline(snap) {
   return bits.join(', ');
 }
 
-// "Morning", "Midday" or "Evening" for the 6am, 12pm and 6pm briefings (by local time, so a late start still gets the right name).
-export function briefingName(when, tz = 'Pacific/Auckland') {
+// "Morning", "Midday" or "Evening" for the 6am, 12pm and 6pm briefings. The scheduled workflow
+// says which one it is (BRIEFING_SLOT), because GitHub can start a run hours late; a run by hand
+// is named by the local time.
+export function briefingName(when, tz = 'Pacific/Auckland', slot = process.env.BRIEFING_SLOT) {
+  if (['Morning', 'Midday', 'Evening'].includes(slot)) return slot;
   const hour = Number(new Intl.DateTimeFormat('en-NZ', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(new Date(when)));
   return hour < 10 ? 'Morning' : hour < 15 ? 'Midday' : 'Evening';
+}
+
+// The day a briefing belongs to: an Evening briefing that GitHub starts after midnight is still the previous day's.
+export function briefingDay(when, tz = 'Pacific/Auckland', slot = process.env.BRIEFING_SLOT) {
+  const d = new Date(when);
+  const hour = Number(new Intl.DateTimeFormat('en-NZ', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(d));
+  return slot === 'Evening' && hour < 12 ? new Date(d.getTime() - 24 * 3600_000) : d;
 }

@@ -3,7 +3,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { buildSnapshot, loadSources } from './aggregator.js';
-import { toText, toMarkdown, headline, publicOnly, briefingName } from './briefing.js';
+import { toText, toMarkdown, headline, publicOnly, briefingName, briefingDay } from './briefing.js';
 
 const snap = await buildSnapshot(await loadSources());
 const args = process.argv.slice(2);
@@ -12,7 +12,7 @@ const issueDir = args.includes('--issue') ? args[args.indexOf('--issue') + 1] : 
 
 if (issueDir) {
   const tz = process.env.BRIEFING_TZ ?? 'Pacific/Auckland';
-  const date = new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(snap.generatedAt));
+  const date = new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(briefingDay(snap.generatedAt, tz));
   await mkdir(issueDir, { recursive: true });
   await writeFile(join(issueDir, 'title.txt'), `${briefingName(snap.generatedAt, tz)} briefing ${date}: ${headline(publicOnly(snap))}`);
   await writeFile(join(issueDir, 'body.md'), toMarkdown(snap));
